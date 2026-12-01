@@ -727,13 +727,25 @@ export class Backend {
                 await this._anki.findNoteIds(duplicateNotes) :
                 [];
 
+        /** @type {Map<number, import('anki').NoteInfo>} */
+        const noteInfoMap = new Map();
+        if (fetchAdditionalInfo) {
+            const uniqueNoteIds = [...new Set(duplicateNoteIds.flat())];
+            if (uniqueNoteIds.length > 0) {
+                const allNoteInfos = await this._notesCardsInfo(uniqueNoteIds);
+                for (const noteInfo of allNoteInfos) {
+                    if (noteInfo !== null) { noteInfoMap.set(noteInfo.noteId, noteInfo); }
+                }
+            }
+        }
+
         for (let i = 0; i < canAddArray.length; ++i) {
             const {note, isDuplicate} = canAddArray[i];
 
             const valid = isNoteDataValid(note);
 
             let noteIds = isDuplicate ? duplicateNoteIds[originalIndices.indexOf(i)] : null;
-            const noteInfos = (fetchAdditionalInfo && noteIds !== null && noteIds.length > 0) ? await this._notesCardsInfo(noteIds) : [];
+            const noteInfos = (fetchAdditionalInfo && noteIds !== null) ? noteIds.flatMap((noteId) => noteInfoMap.get(noteId) ?? []) : [];
 
             if (isDuplicate && noteIds !== null && noteIds.length === 0) {
                 noteIds = [INVALID_NOTE_ID];
