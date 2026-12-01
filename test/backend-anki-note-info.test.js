@@ -20,12 +20,13 @@ import {Backend} from '../ext/js/background/backend.js';
 
 /**
  * @param {number[][]} duplicateNoteIds
+ * @param {number[]} [deletedNoteIds]
  * @returns {{anki: {findNoteIds: import('vitest').Mock, notesInfo: import('vitest').Mock, cardsInfo: import('vitest').Mock}, notes: import('anki').Note[], run: (fetchAdditionalInfo: boolean) => Promise<import('anki').NoteInfoWrapper[]>}}
  */
-function createContext(duplicateNoteIds) {
+function createContext(duplicateNoteIds, deletedNoteIds = []) {
     const anki = {
         findNoteIds: vi.fn(async () => duplicateNoteIds),
-        notesInfo: vi.fn(async (/** @type {number[]} */ ids) => ids.map((noteId) => ({noteId, cards: [noteId * 10], cardsInfo: []}))),
+        notesInfo: vi.fn(async (/** @type {number[]} */ ids) => ids.filter((noteId) => !deletedNoteIds.includes(noteId)).map((noteId) => ({noteId, cards: [noteId * 10], cardsInfo: []}))),
         cardsInfo: vi.fn(async (/** @type {number[]} */ ids) => ids.map((cardId) => ({cardId, noteId: cardId / 10}))),
     };
     const notes = /** @type {import('anki').Note[]} */ (/** @type {unknown} */ (duplicateNoteIds.map((_, i) => ({
@@ -83,5 +84,14 @@ describe('Backend._onApiGetAnkiNoteInfo', () => {
         expect(results[0].noteIds).toStrictEqual([-1]);
         expect(results[0].noteInfos).toStrictEqual([]);
         expect((results[1].noteInfos ?? []).map((info) => info?.noteId)).toStrictEqual([5]);
+    });
+
+    test('keeps note info on the right duplicate when a note was deleted before notesInfo', async () => {
+        const {anki, run} = createContext([[9], [3]], [9]);
+        const results = await run(true);
+        expect(anki.notesInfo).toHaveBeenCalledTimes(1);
+        expect(results[0].noteIds).toStrictEqual([9]);
+        expect(results[0].noteInfos).toStrictEqual([]);
+        expect(results[1].noteInfos).toStrictEqual([{noteId: 3, cards: [30], cardsInfo: [{cardId: 30, noteId: 3}]}]);
     });
 });
