@@ -18,6 +18,7 @@
 
 import {getAnkiCompactGlossStyles} from '../../data/anki-compact-gloss-style.js';
 import {addScopeToCssLegacy} from '../core/utilities.js';
+import {CacheMap} from '../general/cache-map.js';
 import {getDisambiguations, getGroupedPronunciations, getPronunciationsOfType, getTermFrequency, groupTermTags} from '../dictionary/dictionary-data-util.js';
 import {distributeFurigana, distributeFuriganaInflected} from '../language/ja/japanese.js';
 
@@ -610,12 +611,30 @@ function getTermDictionaryEntryCommonInfo(dictionaryEntry, type, dictionaryStyle
     };
 }
 
+/** @type {CacheMap<string, string>} */
+const scopedCssCache = new CacheMap(100);
+
+/**
+ * @param {string} css
+ * @param {string} scopeSelector
+ * @returns {string}
+ */
+function addScopeToCssCached(css, scopeSelector) {
+    const key = `${scopeSelector}\n${css}`;
+    let result = scopedCssCache.get(key);
+    if (typeof result === 'undefined') {
+        result = addScopeToCssLegacy(css, scopeSelector);
+        scopedCssCache.set(key, result);
+    }
+    return result;
+}
+
 /**
  * @param {string} css
  * @returns {string}
  */
 function addGlossaryScopeToCss(css) {
-    return addScopeToCssLegacy(css, '.yomitan-glossary');
+    return addScopeToCssCached(css, '.yomitan-glossary');
 }
 
 /**
@@ -628,7 +647,7 @@ function addDictionaryScopeToCss(css, dictionaryTitle) {
         .replace(/\\/g, '\\\\')
         .replace(/"/g, '\\"');
 
-    return addScopeToCssLegacy(css, `[data-dictionary="${escapedTitle}"]`);
+    return addScopeToCssCached(css, `[data-dictionary="${escapedTitle}"]`);
 }
 
 /**
