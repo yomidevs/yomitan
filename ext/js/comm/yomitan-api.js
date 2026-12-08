@@ -312,7 +312,10 @@ export class YomitanApi {
                         break;
                     }
                     case 'dictionaryInfo': {
-                        const {dictionaries} = optionsFull.profiles[optionsFull.profileCurrent].options;
+                        /** @type {import('yomitan-api.js').dictionaryInfoInput} */
+                        const {profileIndex} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const {dictionaries} = optionsFull.profiles[resolvedProfileIndex].options;
                         const summaries = await this._invoke('getDictionaryInfo', void 0);
                         const summaryMap = new Map(summaries.map((summary) => [summary.title, summary]));
                         /** @type {import('yomitan-api.js').dictionaryInfoResponse} */
@@ -331,7 +334,10 @@ export class YomitanApi {
                         break;
                     }
                     case 'displayOptions': {
-                        const {general, scanning} = optionsFull.profiles[optionsFull.profileCurrent].options;
+                        /** @type {import('yomitan-api.js').displayOptionsInput} */
+                        const {profileIndex} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const {general, scanning} = optionsFull.profiles[resolvedProfileIndex].options;
                         /** @type {import('yomitan-api.js').displayOptionsResponse} */
                         const displayOptions = {
                             general: /** @type {import('yomitan-api.js').displayGeneralOptions} */ (Object.fromEntries(DISPLAY_GENERAL_OPTIONS.map((key) => [key, general[key]]))),

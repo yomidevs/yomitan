@@ -55,9 +55,17 @@ export type ankiCardFormatsInput = {
     profileIndex?: number;
 };
 
+export type dictionaryInfoInput = {
+    profileIndex?: number;
+};
+
 export type dictionaryInfoOptions = Pick<Settings.DictionaryOptions, 'alias' | 'enabled' | 'definitionsCollapsible'>;
 
 export type dictionaryInfoResponse = (DictionaryImporter.Summary & {options: dictionaryInfoOptions | null})[];
+
+export type displayOptionsInput = {
+    profileIndex?: number;
+};
 
 export type displayGeneralOptionsKey = (
     'language' |
