@@ -734,7 +734,7 @@ export class TextScanner extends EventDispatcher {
         if (!this._scanOnDoubleClick) { return; }
         const modifiers = getActiveModifiersAndButtons(e);
         const modifierKeys = getActiveModifiers(e);
-        const inputInfo = this._createInputInfo(null, 'mouse', 'click', false, modifiers, modifierKeys);
+        const inputInfo = this._createInputInfo(null, 'mouse', 'click', false, modifiers, modifierKeys, {focus: true, restoreSelection: false});
         void this._searchAt(e.clientX, e.clientY, inputInfo);
     }
 

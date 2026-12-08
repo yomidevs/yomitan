@@ -55,6 +55,7 @@ test('scans on double-click when enabled', ({window}) => {
     expect(searchAt).toHaveBeenCalledWith(11, 22, expect.objectContaining({
         eventType: 'click',
         input: null,
+        detail: {focus: true, restoreSelection: false},
     }));
     scanner.setEnabled(false);
 });
