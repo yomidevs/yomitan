@@ -34,6 +34,7 @@ export type Options = {
     inputs?: InputOptionsOuter[];
     deepContentScan?: boolean;
     normalizeCssZoom?: boolean;
+    scanOnDoubleClick?: boolean;
     selectText?: boolean;
     delay?: number;
     scanLength?: number;

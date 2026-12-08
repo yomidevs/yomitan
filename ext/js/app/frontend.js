@@ -558,6 +558,7 @@ export class Frontend {
             inputs: scanningOptions.inputs,
             deepContentScan: scanningOptions.deepDomScan,
             normalizeCssZoom: scanningOptions.normalizeCssZoom,
+            scanOnDoubleClick: scanningOptions.scanOnDoubleClick,
             selectText: scanningOptions.selectText,
             delay: scanningOptions.delay,
             scanLength: scanningOptions.length,
