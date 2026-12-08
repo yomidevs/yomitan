@@ -342,6 +342,20 @@ export class YomitanApi {
                         result = displayOptions;
                         break;
                     }
+                    case 'profiles': {
+                        /** @type {import('yomitan-api.js').profilesResponse} */
+                        const profiles = {
+                            currentProfileIndex: optionsFull.profileCurrent,
+                            profiles: optionsFull.profiles.map(({id, name, options}, index) => ({
+                                index,
+                                id,
+                                name,
+                                language: options.general.language,
+                            })),
+                        };
+                        result = profiles;
+                        break;
+                    }
                     case 'dictionaryMedia': {
                         /** @type {import('yomitan-api.js').dictionaryMediaInput} */
                         // @ts-expect-error - Allow this to error

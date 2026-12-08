@@ -91,6 +91,18 @@ export type displayOptionsResponse = {
     scanning: Pick<Settings.ScanningOptions, 'enableSearchTags'>;
 };
 
+export type profileSummary = {
+    index: number;
+    id: string;
+    name: string;
+    language: string;
+};
+
+export type profilesResponse = {
+    currentProfileIndex: number;
+    profiles: profileSummary[];
+};
+
 export type dictionaryMediaInput = {
     targets: Api.GetMediaDetailsTarget[];
 };
