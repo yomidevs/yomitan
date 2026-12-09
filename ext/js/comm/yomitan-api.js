@@ -33,6 +33,36 @@ import {getFileExtensionFromAudioMediaType, getFileExtensionFromImageMediaType} 
 import {getDictionaryEntryMedia} from '../pages/settings/anki-deck-generator-controller.js';
 import {AnkiTemplateRenderer} from '../templates/anki-template-renderer.js';
 
+/**
+ * The general options returned by `displayOptions`, used by Yomitan to show lookup results.
+ * Only options potentially relevant to clients for display purposes are returned.
+ * @type {import('yomitan-api.js').displayGeneralOptionsKey[]}
+ */
+const DISPLAY_GENERAL_OPTIONS = [
+    'language',
+    'resultOutputMode',
+    'glossaryLayoutMode',
+    'compactTags',
+    'averageFrequency',
+    'frequencyDisplayMode',
+    'termDisplayMode',
+    'showPitchAccentDownstepNotation',
+    'showPitchAccentPositionNotation',
+    'showPitchAccentGraph',
+    'popupDisplayMode',
+    'popupTheme',
+    'popupOuterTheme',
+    'fontFamily',
+    'fontSize',
+    'lineHeight',
+    'popupScalingFactor',
+    'customPopupCss',
+    'customPopupOuterCss',
+    'popupCurrentIndicatorMode',
+    'popupActionBarVisibility',
+    'popupActionBarLocation',
+];
+
 /** */
 export class YomitanApi {
     /**
@@ -165,12 +195,13 @@ export class YomitanApi {
                     case 'termEntries': {
                         /** @type {import('yomitan-api.js').termEntriesInput} */
                         // @ts-expect-error - Allow this to error
-                        const {term} = parsedBody;
+                        const {term, profileIndex} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
                         if (typeof term === 'string') {
                             const invokeParams = {
                                 text: term,
                                 details: {},
-                                optionsContext: {index: optionsFull.profileCurrent},
+                                optionsContext: {index: resolvedProfileIndex},
                             };
                             result = {...await this._invoke('termsFind', invokeParams), index: 0};
                         } else if (Array.isArray(term)) {
@@ -178,7 +209,7 @@ export class YomitanApi {
                                 const invokeParams = {
                                     text,
                                     details: {},
-                                    optionsContext: {index: optionsFull.profileCurrent},
+                                    optionsContext: {index: resolvedProfileIndex},
                                 };
                                 return {
                                     ...(await this._invoke('termsFind', invokeParams)),
@@ -193,11 +224,12 @@ export class YomitanApi {
                     case 'kanjiEntries': {
                         /** @type {import('yomitan-api.js').kanjiEntriesInput} */
                         // @ts-expect-error - Allow this to error
-                        const {character} = parsedBody;
+                        const {character, profileIndex} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
                         const invokeParams = {
                             text: character,
                             details: {},
-                            optionsContext: {index: optionsFull.profileCurrent},
+                            optionsContext: {index: resolvedProfileIndex},
                         };
                         result = await this._invoke(
                             'kanjiFind',
@@ -208,13 +240,14 @@ export class YomitanApi {
                     case 'ankiFields': {
                         /** @type {import('yomitan-api.js').ankiFieldsInput} */
                         // @ts-expect-error - Allow this to error
-                        const {text, type, markers, maxEntries, includeMedia} = parsedBody;
+                        const {text, type, markers, maxEntries, includeMedia, profileIndex} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
                         const includeAudioMedia = includeMedia && markers.includes('audio');
 
-                        const profileOptions = optionsFull.profiles[optionsFull.profileCurrent].options;
+                        const profileOptions = optionsFull.profiles[resolvedProfileIndex].options;
 
                         const ankiTemplate = await this._getAnkiTemplate(profileOptions);
-                        let dictionaryEntries = await this._getDictionaryEntries(text, type, optionsFull.profileCurrent);
+                        let dictionaryEntries = await this._getDictionaryEntries(text, type, resolvedProfileIndex);
                         if (maxEntries > 0) {
                             dictionaryEntries = dictionaryEntries.slice(0, maxEntries);
                         }
@@ -252,7 +285,8 @@ export class YomitanApi {
                     case 'tokenize': {
                         /** @type {import('yomitan-api.js').tokenizeInput} */
                         // @ts-expect-error - Allow this to error
-                        const {text, scanLength, parser} = parsedBody;
+                        const {text, scanLength, parser, profileIndex} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
                         if (typeof text !== 'string' && !Array.isArray(text)) {
                             throw new Error('Invalid input for tokenize, expected "text" to be a string or a string array but got ' + typeof text);
                         }
@@ -261,7 +295,7 @@ export class YomitanApi {
                         }
                         const invokeParams = {
                             text: text,
-                            optionsContext: {index: optionsFull.profileCurrent},
+                            optionsContext: {index: resolvedProfileIndex},
                             scanLength: scanLength,
                             useInternalParser: parser !== 'mecab',
                             useMecabParser: parser === 'mecab',
@@ -273,13 +307,49 @@ export class YomitanApi {
                     case 'ankiCardFormats': {
                         /** @type {import('yomitan-api.js').ankiCardFormatsInput} */
                         const {profileIndex} = parsedBody;
-                        const resolvedProfileIndex = typeof profileIndex === 'number' ? profileIndex : optionsFull.profileCurrent;
-                        const profile = optionsFull.profiles[resolvedProfileIndex];
-                        if (typeof profile === 'undefined') {
-                            throw new Error('Invalid input for ankiCardFormats, expected "profileIndex" to be a valid profile index but got ' + profileIndex);
+                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        result = optionsFull.profiles[resolvedProfileIndex].options.anki.cardFormats;
+                        break;
+                    }
+                    case 'dictionaryInfo': {
+                        const {dictionaries} = optionsFull.profiles[optionsFull.profileCurrent].options;
+                        const summaries = await this._invoke('getDictionaryInfo', void 0);
+                        const summaryMap = new Map(summaries.map((summary) => [summary.title, summary]));
+                        /** @type {import('yomitan-api.js').dictionaryInfoResponse} */
+                        const dictionaryInfo = [];
+                        for (const {name, alias, enabled, definitionsCollapsible} of dictionaries) {
+                            const summary = summaryMap.get(name);
+                            if (typeof summary === 'undefined') { continue; }
+                            summaryMap.delete(name);
+                            dictionaryInfo.push({...summary, options: {alias, enabled, definitionsCollapsible}});
                         }
-                        const profileOptions = profile.options;
-                        result = profileOptions.anki.cardFormats;
+                        // Installed dictionaries the profile doesn't list yet, in import order
+                        for (const summary of summaryMap.values()) {
+                            dictionaryInfo.push({...summary, options: null});
+                        }
+                        result = dictionaryInfo;
+                        break;
+                    }
+                    case 'displayOptions': {
+                        const {general, scanning} = optionsFull.profiles[optionsFull.profileCurrent].options;
+                        /** @type {import('yomitan-api.js').displayOptionsResponse} */
+                        const displayOptions = {
+                            general: /** @type {import('yomitan-api.js').displayGeneralOptions} */ (Object.fromEntries(DISPLAY_GENERAL_OPTIONS.map((key) => [key, general[key]]))),
+                            scanning: {
+                                enableSearchTags: scanning.enableSearchTags,
+                            },
+                        };
+                        result = displayOptions;
+                        break;
+                    }
+                    case 'dictionaryMedia': {
+                        /** @type {import('yomitan-api.js').dictionaryMediaInput} */
+                        // @ts-expect-error - Allow this to error
+                        const {targets} = parsedBody;
+                        if (!Array.isArray(targets)) {
+                            throw new Error('Invalid input for dictionaryMedia, expected "targets" to be an array but got ' + typeof targets);
+                        }
+                        result = await this._invoke('getMedia', {targets: targets.map(({dictionary, path}) => ({dictionary, path}))});
                         break;
                     }
                     default:
@@ -292,6 +362,23 @@ export class YomitanApi {
                 this._port.postMessage({action, params, body, data: JSON.stringify(error), responseStatusCode: 500});
             }
         }
+    }
+
+    /**
+     * @param {unknown} profileIndex
+     * @param {import('settings').Options} optionsFull
+     * @returns {number}
+     * @throws {Error}
+     */
+    _resolveProfileIndex(profileIndex, optionsFull) {
+        if (typeof profileIndex === 'undefined') {
+            return optionsFull.profileCurrent;
+        }
+        if (typeof profileIndex !== 'number' || !Number.isInteger(profileIndex) || profileIndex < 0 || profileIndex >= optionsFull.profiles.length) {
+            const received = typeof profileIndex === 'number' ? String(profileIndex) : typeof profileIndex;
+            throw new Error('Expected "profileIndex" to be a valid profile index but got ' + received);
+        }
+        return profileIndex;
     }
 
     /**
