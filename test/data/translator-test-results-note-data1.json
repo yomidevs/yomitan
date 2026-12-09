@@ -42004,7 +42004,8 @@
               "source": "algorithm",
               "inflectionRules": [
                 {
-                  "name": "-거나"
+                  "name": "-거나",
+                  "description": "1. A connective ending used when one of either the preceding statement or the following statement can be chosen.\n2. A connective ending used when even if one out of many things happens, it does not have any relation to the following statement."
                 }
               ]
             }
