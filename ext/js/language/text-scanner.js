@@ -105,6 +105,8 @@ export class TextScanner extends EventDispatcher {
         /** @type {boolean} */
         this._normalizeCssZoom = true;
         /** @type {boolean} */
+        this._scanOnDoubleClick = false;
+        /** @type {boolean} */
         this._selectText = false;
         /** @type {number} */
         this._delay = 0;
@@ -267,6 +269,7 @@ export class TextScanner extends EventDispatcher {
         inputs,
         deepContentScan,
         normalizeCssZoom,
+        scanOnDoubleClick,
         selectText,
         delay,
         scanLength,
@@ -287,6 +290,9 @@ export class TextScanner extends EventDispatcher {
         }
         if (typeof normalizeCssZoom === 'boolean') {
             this._normalizeCssZoom = normalizeCssZoom;
+        }
+        if (typeof scanOnDoubleClick === 'boolean') {
+            this._scanOnDoubleClick = scanOnDoubleClick;
         }
         if (typeof selectText === 'boolean') {
             this._selectText = selectText;
@@ -719,6 +725,17 @@ export class TextScanner extends EventDispatcher {
         }
 
         this._onMousePointerMove(e);
+    }
+
+    /**
+     * @param {PointerEvent} e
+     */
+    _onDoubleClick(e) {
+        if (!this._scanOnDoubleClick) { return; }
+        const modifiers = getActiveModifiersAndButtons(e);
+        const modifierKeys = getActiveModifiers(e);
+        const inputInfo = this._createInputInfo(null, 'mouse', 'click', false, modifiers, modifierKeys, {focus: true, restoreSelection: false});
+        void this._searchAt(e.clientX, e.clientY, inputInfo);
     }
 
     /**
@@ -1184,6 +1201,7 @@ export class TextScanner extends EventDispatcher {
     _getClickEventListeners(capture) {
         return [
             [this._node, 'click', this._onClick.bind(this), capture],
+            [this._node, 'dblclick', this._onDoubleClick.bind(this), capture],
         ];
     }
 
