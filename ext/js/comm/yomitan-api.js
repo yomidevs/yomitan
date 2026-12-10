@@ -195,8 +195,9 @@ export class YomitanApi {
                     case 'termEntries': {
                         /** @type {import('yomitan-api.js').termEntriesInput} */
                         // @ts-expect-error - Allow this to error
-                        const {term} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
+                        const input = parsedBody;
+                        const {term} = input;
+                        const resolvedProfileIndex = this._resolveProfileIndex(input, optionsFull);
                         if (typeof term === 'string') {
                             const invokeParams = {
                                 text: term,
@@ -224,8 +225,9 @@ export class YomitanApi {
                     case 'kanjiEntries': {
                         /** @type {import('yomitan-api.js').kanjiEntriesInput} */
                         // @ts-expect-error - Allow this to error
-                        const {character} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
+                        const input = parsedBody;
+                        const {character} = input;
+                        const resolvedProfileIndex = this._resolveProfileIndex(input, optionsFull);
                         const invokeParams = {
                             text: character,
                             details: {},
@@ -240,8 +242,9 @@ export class YomitanApi {
                     case 'ankiFields': {
                         /** @type {import('yomitan-api.js').ankiFieldsInput} */
                         // @ts-expect-error - Allow this to error
-                        const {text, type, markers, maxEntries, includeMedia} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
+                        const input = parsedBody;
+                        const {text, type, markers, maxEntries, includeMedia} = input;
+                        const resolvedProfileIndex = this._resolveProfileIndex(input, optionsFull);
                         const includeAudioMedia = includeMedia && markers.includes('audio');
 
                         const profileOptions = optionsFull.profiles[resolvedProfileIndex].options;
@@ -285,8 +288,9 @@ export class YomitanApi {
                     case 'tokenize': {
                         /** @type {import('yomitan-api.js').tokenizeInput} */
                         // @ts-expect-error - Allow this to error
-                        const {text, scanLength, parser} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
+                        const input = parsedBody;
+                        const {text, scanLength, parser} = input;
+                        const resolvedProfileIndex = this._resolveProfileIndex(input, optionsFull);
                         if (typeof text !== 'string' && !Array.isArray(text)) {
                             throw new Error('Invalid input for tokenize, expected "text" to be a string or a string array but got ' + typeof text);
                         }

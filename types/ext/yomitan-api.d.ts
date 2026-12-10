@@ -51,6 +51,7 @@ export type ankiFieldsInput = {
 export type tokenizeInput = {
     text: string | string[];
     scanLength: number;
+    parser?: string;
     profileIndex?: number;
     profileId?: string;
 };
