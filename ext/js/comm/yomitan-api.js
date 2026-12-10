@@ -195,8 +195,8 @@ export class YomitanApi {
                     case 'termEntries': {
                         /** @type {import('yomitan-api.js').termEntriesInput} */
                         // @ts-expect-error - Allow this to error
-                        const {term, profileIndex} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const {term} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
                         if (typeof term === 'string') {
                             const invokeParams = {
                                 text: term,
@@ -224,8 +224,8 @@ export class YomitanApi {
                     case 'kanjiEntries': {
                         /** @type {import('yomitan-api.js').kanjiEntriesInput} */
                         // @ts-expect-error - Allow this to error
-                        const {character, profileIndex} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const {character} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
                         const invokeParams = {
                             text: character,
                             details: {},
@@ -240,8 +240,8 @@ export class YomitanApi {
                     case 'ankiFields': {
                         /** @type {import('yomitan-api.js').ankiFieldsInput} */
                         // @ts-expect-error - Allow this to error
-                        const {text, type, markers, maxEntries, includeMedia, profileIndex} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const {text, type, markers, maxEntries, includeMedia} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
                         const includeAudioMedia = includeMedia && markers.includes('audio');
 
                         const profileOptions = optionsFull.profiles[resolvedProfileIndex].options;
@@ -285,8 +285,8 @@ export class YomitanApi {
                     case 'tokenize': {
                         /** @type {import('yomitan-api.js').tokenizeInput} */
                         // @ts-expect-error - Allow this to error
-                        const {text, scanLength, parser, profileIndex} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const {text, scanLength, parser} = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(parsedBody, optionsFull);
                         if (typeof text !== 'string' && !Array.isArray(text)) {
                             throw new Error('Invalid input for tokenize, expected "text" to be a string or a string array but got ' + typeof text);
                         }
@@ -306,15 +306,15 @@ export class YomitanApi {
                     }
                     case 'ankiCardFormats': {
                         /** @type {import('yomitan-api.js').ankiCardFormatsInput} */
-                        const {profileIndex} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const input = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(input, optionsFull);
                         result = optionsFull.profiles[resolvedProfileIndex].options.anki.cardFormats;
                         break;
                     }
                     case 'dictionaryInfo': {
                         /** @type {import('yomitan-api.js').dictionaryInfoInput} */
-                        const {profileIndex} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const input = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(input, optionsFull);
                         const {dictionaries} = optionsFull.profiles[resolvedProfileIndex].options;
                         const summaries = await this._invoke('getDictionaryInfo', void 0);
                         const summaryMap = new Map(summaries.map((summary) => [summary.title, summary]));
@@ -335,8 +335,8 @@ export class YomitanApi {
                     }
                     case 'displayOptions': {
                         /** @type {import('yomitan-api.js').displayOptionsInput} */
-                        const {profileIndex} = parsedBody;
-                        const resolvedProfileIndex = this._resolveProfileIndex(profileIndex, optionsFull);
+                        const input = parsedBody;
+                        const resolvedProfileIndex = this._resolveProfileIndex(input, optionsFull);
                         const {general, scanning} = optionsFull.profiles[resolvedProfileIndex].options;
                         /** @type {import('yomitan-api.js').displayOptionsResponse} */
                         const displayOptions = {
@@ -352,6 +352,7 @@ export class YomitanApi {
                         /** @type {import('yomitan-api.js').profilesResponse} */
                         const profiles = {
                             currentProfileIndex: optionsFull.profileCurrent,
+                            currentProfileId: optionsFull.profiles[optionsFull.profileCurrent].id,
                             profiles: optionsFull.profiles.map(({id, name, options}, index) => ({
                                 index,
                                 id,
@@ -385,13 +386,32 @@ export class YomitanApi {
     }
 
     /**
-     * @param {unknown} profileIndex
+     * Resolves the profile selected by a request body, which may specify at most one of
+     * `profileIndex` and `profileId`. If neither is specified, the current profile is used.
+     * @param {unknown} parsedBody
      * @param {import('settings').Options} optionsFull
      * @returns {number}
      * @throws {Error}
      */
-    _resolveProfileIndex(profileIndex, optionsFull) {
-        if (typeof profileIndex === 'undefined') {
+    _resolveProfileIndex(parsedBody, optionsFull) {
+        /** @type {{profileIndex?: unknown, profileId?: unknown}} */
+        const {profileIndex, profileId} = (typeof parsedBody === 'object' && parsedBody !== null) ? parsedBody : {};
+        const hasProfileIndex = typeof profileIndex !== 'undefined';
+        const hasProfileId = typeof profileId !== 'undefined';
+        if (hasProfileIndex && hasProfileId) {
+            throw new Error('Expected at most one of "profileIndex" and "profileId" but got both');
+        }
+        if (hasProfileId) {
+            if (typeof profileId !== 'string') {
+                throw new Error('Expected "profileId" to be a string but got ' + typeof profileId);
+            }
+            const index = optionsFull.profiles.findIndex(({id}) => id === profileId);
+            if (index < 0) {
+                throw new Error('Expected "profileId" to be a valid profile id but got ' + JSON.stringify(profileId));
+            }
+            return index;
+        }
+        if (!hasProfileIndex) {
             return optionsFull.profileCurrent;
         }
         if (typeof profileIndex !== 'number' || !Number.isInteger(profileIndex) || profileIndex < 0 || profileIndex >= optionsFull.profiles.length) {

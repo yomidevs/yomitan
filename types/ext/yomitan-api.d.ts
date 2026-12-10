@@ -23,6 +23,7 @@ import type * as Settings from './settings';
 export type termEntriesInput = {
     term: string | string[];
     profileIndex?: number;
+    profileId?: string;
 };
 
 export type termEntriesResponse = {
@@ -34,6 +35,7 @@ export type termEntriesResponse = {
 export type kanjiEntriesInput = {
     character: string;
     profileIndex?: number;
+    profileId?: string;
 };
 
 export type ankiFieldsInput = {
@@ -43,20 +45,24 @@ export type ankiFieldsInput = {
     maxEntries: number;
     includeMedia?: boolean;
     profileIndex?: number;
+    profileId?: string;
 };
 
 export type tokenizeInput = {
     text: string | string[];
     scanLength: number;
     profileIndex?: number;
+    profileId?: string;
 };
 
 export type ankiCardFormatsInput = {
     profileIndex?: number;
+    profileId?: string;
 };
 
 export type dictionaryInfoInput = {
     profileIndex?: number;
+    profileId?: string;
 };
 
 export type dictionaryInfoOptions = Pick<Settings.DictionaryOptions, 'alias' | 'enabled' | 'definitionsCollapsible'>;
@@ -65,6 +71,7 @@ export type dictionaryInfoResponse = (DictionaryImporter.Summary & {options: dic
 
 export type displayOptionsInput = {
     profileIndex?: number;
+    profileId?: string;
 };
 
 export type displayGeneralOptionsKey = (
@@ -108,6 +115,7 @@ export type profileSummary = {
 
 export type profilesResponse = {
     currentProfileIndex: number;
+    currentProfileId: string;
     profiles: profileSummary[];
 };
 
