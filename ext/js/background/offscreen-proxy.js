@@ -62,6 +62,12 @@ export class OffscreenProxy {
 
         /** @type {?MessagePort} */
         this._currentOffscreenPort = null;
+
+        /**
+         * Messages sent while no port to the offscreen document was registered yet, sent once one is.
+         * @type {{message: unknown, transfers: Transferable[]}[]}
+         */
+        this._pendingPortMessages = [];
     }
 
     /**
@@ -150,6 +156,11 @@ export class OffscreenProxy {
             this._currentOffscreenPort.close();
         }
         this._currentOffscreenPort = port;
+        const pendingPortMessages = this._pendingPortMessages;
+        this._pendingPortMessages = [];
+        for (const {message, transfers} of pendingPortMessages) {
+            port.postMessage(message, transfers);
+        }
     }
 
     /**
@@ -162,6 +173,9 @@ export class OffscreenProxy {
         if (this._currentOffscreenPort !== null) {
             this._currentOffscreenPort.postMessage(message, transfers);
         } else {
+            // The port is registered asynchronously, so a message can arrive before it is (for example when a restored tab
+            // loads as the browser starts). Keep the message, and its transferables, until the port is registered.
+            this._pendingPortMessages.push({message, transfers});
             void this.sendMessagePromise({action: 'createAndRegisterPortOffscreen'});
         }
     }
