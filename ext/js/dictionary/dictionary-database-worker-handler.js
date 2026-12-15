@@ -30,19 +30,31 @@ export class DictionaryDatabaseWorkerHandler {
      */
     async prepare() {
         this._dictionaryDatabase = new DictionaryDatabase();
-        try {
-            await this._dictionaryDatabase.prepare();
-        } catch (e) {
-            log.error(e);
-        }
-        self.addEventListener('message', this._onMessage.bind(this), false);
+        const preparePromise = this._prepareDatabase(this._dictionaryDatabase);
+        // Listen right away: a message that arrives before there is a listener is lost, and the creator of this worker
+        // can send one as soon as it exists. Messages are handled once the database is ready.
+        self.addEventListener('message', (/** @type {MessageEvent<import('dictionary-database-worker-handler').MessageToWorker>} */ event) => {
+            void preparePromise.then(() => { this._onMessage(event); });
+        }, false);
         self.addEventListener('messageerror', (event) => {
             const error = new ExtensionError('DictionaryDatabaseWorkerHandler: Error receiving message from main thread');
             error.data = event;
             log.error(error);
         });
+        await preparePromise;
     }
     // Private
+
+    /**
+     * @param {DictionaryDatabase} dictionaryDatabase
+     */
+    async _prepareDatabase(dictionaryDatabase) {
+        try {
+            await dictionaryDatabase.prepare();
+        } catch (e) {
+            log.error(e);
+        }
+    }
 
     /**
      * @param {MessageEvent<import('dictionary-database-worker-handler').MessageToWorker>} event

@@ -48,6 +48,12 @@ export class SharedWorkerBridge {
         /** @type {MessagePort?} */
         this._backendPort = null;
 
+        /**
+         * Application ports that arrived before the backend registered its port, sent on once it does.
+         * @type {MessagePort[]}
+         */
+        this._pendingApplicationPorts = [];
+
         /** @type {import('shared-worker').ApiMap} */
         this._apiMap = createApiMap([
             ['registerBackendPort', this._onRegisterBackendPort.bind(this)],
@@ -77,6 +83,11 @@ export class SharedWorkerBridge {
     /** @type {import('shared-worker').ApiHandler<'registerBackendPort'>} */
     _onRegisterBackendPort(_params, interlocutorPort, _ports) {
         this._backendPort = interlocutorPort;
+        const pendingApplicationPorts = this._pendingApplicationPorts;
+        this._pendingApplicationPorts = [];
+        for (const port of pendingApplicationPorts) {
+            interlocutorPort.postMessage(void 0, [port]); // connectToBackend2
+        }
     }
 
     /** @type {import('shared-worker').ApiHandler<'connectToBackend1'>} */
@@ -84,7 +95,9 @@ export class SharedWorkerBridge {
         if (this._backendPort !== null) {
             this._backendPort.postMessage(void 0, [ports[0]]); // connectToBackend2
         } else {
-            log.warn('SharedWorkerBridge: backend port is not registered; this can happen if one of the content scripts loads faster than the backend when extension is reloading');
+            // This happens when a page loads faster than the backend, for example a tab restored as the browser starts,
+            // or a content script while the extension is reloading. Keep the port until the backend registers.
+            this._pendingApplicationPorts.push(ports[0]);
         }
     }
 }
