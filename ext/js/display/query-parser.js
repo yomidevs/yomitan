@@ -112,7 +112,7 @@ export class QueryParser extends EventDispatcher {
             this._useInternalParser = useInternalParser;
         }
         if (typeof useMecabParser === 'boolean') {
-            this._useMecabParser = useMecabParser;
+            this._useMecabParser = useMecabParser && language === 'ja';
         }
         if (typeof useAllFrequencyDictionaries === 'boolean') {
             this._useAllFrequencyDictionaries = useAllFrequencyDictionaries;
