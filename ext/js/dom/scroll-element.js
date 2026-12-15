@@ -18,10 +18,10 @@
 
 export class ScrollElement {
     /**
-     * @param {Element} node
+     * @param {?Element} node
      */
     constructor(node) {
-        /** @type {Element} */
+        /** @type {?Element} */
         this._node = node;
         /** @type {?number} */
         this._animationRequestId = null;
@@ -49,6 +49,20 @@ export class ScrollElement {
     /** @type {number} */
     get y() {
         return this._node !== null ? this._node.scrollTop : window.scrollY || window.pageYOffset;
+    }
+
+    /** @type {number} */
+    get clientHeight() {
+        return this._node !== null ? this._node.clientHeight : window.innerHeight;
+    }
+
+    /** @type {number} */
+    get scrollHeight() {
+        if (this._node !== null) {
+            return this._node.scrollHeight;
+        }
+        const element = document.scrollingElement ?? document.documentElement;
+        return element !== null ? element.scrollHeight : 0;
     }
 
     /**
@@ -103,7 +117,9 @@ export class ScrollElement {
      * @returns {DOMRect}
      */
     getRect() {
-        return this._node.getBoundingClientRect();
+        return this._node !== null ?
+            this._node.getBoundingClientRect() :
+            new DOMRect(0, 0, window.innerWidth, window.innerHeight);
     }
 
     // Private
