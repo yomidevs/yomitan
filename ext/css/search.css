@@ -244,6 +244,9 @@ h1 {
     height: auto;
     min-height: 100%;
 }
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]):has(body>.modal:not([hidden])) {
+    overflow: hidden;
+}
 :root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) body {
     height: auto;
     min-height: 100%;
