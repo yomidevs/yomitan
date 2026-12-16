@@ -326,6 +326,9 @@ export class Display extends EventDispatcher {
             documentElement.dataset.browser = browser;
             documentElement.dataset.platform = platform.os;
         }
+        if (this._pageType === 'search' && browser === 'firefox-mobile' && documentElement?.dataset.searchMode !== 'action-popup') {
+            this._windowScroll = new ScrollElement(null);
+        }
 
         this._languageSummaries = await this._application.api.getLanguageSummaries();
 
@@ -1766,8 +1769,8 @@ export class Display extends EventDispatcher {
      * @param {number} scale
      */
     _scrollByPopupHeight(direction, scale) {
-        const popupHeight = this._contentScrollElement.clientHeight;
-        const contentBottom = this._contentScrollElement.scrollHeight - popupHeight;
+        const popupHeight = this._windowScroll.clientHeight;
+        const contentBottom = this._windowScroll.scrollHeight - popupHeight;
         const scrollAmount = popupHeight * scale * direction;
         const target = Math.min(this._windowScroll.y + scrollAmount, contentBottom);
 

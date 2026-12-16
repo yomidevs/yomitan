@@ -236,6 +236,41 @@ h1 {
     height: 480px;
 }
 
+/* Android pull-to-refresh fixes */
+:root[data-page-type=search] .content-outer {
+    overflow: visible;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) {
+    height: auto;
+    min-height: 100%;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]):has(body>.modal:not([hidden])) {
+    overflow: hidden;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) body {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) .content-outer {
+    height: auto;
+    min-height: 100%;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) .content {
+    min-width: 0;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) .content-scroll {
+    position: static;
+    overflow-x: clip;
+    overflow-y: visible;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) .content-footer-container1 {
+    position: fixed;
+}
+:root[data-page-type=search][data-browser=firefox-mobile]:not([data-search-mode=action-popup]) .scrollbar-spacer {
+    display: none;
+}
+
 /* Dark mode before themes are applied
    DO NOT use this for normal theming */
 @media (prefers-color-scheme: dark) {
