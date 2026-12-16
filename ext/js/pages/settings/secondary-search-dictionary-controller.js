@@ -78,7 +78,7 @@ export class SecondarySearchDictionaryController {
             const dictionaryInfo = this._dictionaryInfoMap.get(name);
             if (typeof dictionaryInfo === 'undefined') { continue; }
 
-            const node = /** @type {HTMLElement} */ (this._settingsController.instantiateTemplate('secondary-search-dictionary'));
+            const node = /** @type {HTMLElement} */ (this._settingsController.instantiateTemplate('search-dictionary-item'));
             fragment.appendChild(node);
 
             /** @type {HTMLElement} */
@@ -90,7 +90,7 @@ export class SecondarySearchDictionaryController {
             versionNode.textContent = `rev.${dictionaryInfo.revision}`;
 
             /** @type {HTMLElement} */
-            const toggle = querySelectorNotNull(node, '.dictionary-allow-secondary-searches');
+            const toggle = querySelectorNotNull(node, '.dictionary-search-toggle');
             toggle.dataset.setting = `dictionaries[${i}].allowSecondarySearches`;
             this._eventListeners.addEventListener(toggle, 'settingChanged', this._onEnabledChanged.bind(this, node), false);
         }

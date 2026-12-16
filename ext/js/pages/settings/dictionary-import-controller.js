@@ -698,8 +698,10 @@ export class DictionaryImportController {
             const enabled = profileIndex === i;
             const defaultSettings = DictionaryController.createDefaultDictionarySettings(title, enabled, styles);
             const path1 = `profiles[${i}].options.dictionaries`;
+            const setPrimaryDictionary = sequenced && options.general.mainDictionary === '';
 
             if (profilesDictionarySettings === null || typeof profilesDictionarySettings[profileId] === 'undefined') {
+                defaultSettings.allowPrimarySearches = setPrimaryDictionary;
                 targets.push({action: 'push', path: path1, items: [defaultSettings]});
             } else {
                 const {index, alias, name, ...currentSettings} = profilesDictionarySettings[profileId];
@@ -713,12 +715,13 @@ export class DictionaryImportController {
                         styles,
                         name: title,
                         alias: newAlias,
+                        allowPrimarySearches: setPrimaryDictionary || currentSettings.allowPrimarySearches === true,
                     }],
                     deleteCount: 0,
                 });
             }
 
-            if (sequenced && options.general.mainDictionary === '') {
+            if (setPrimaryDictionary) {
                 const path2 = `profiles[${i}].options.general.mainDictionary`;
                 targets.push({action: 'set', path: path2, value: title});
             }

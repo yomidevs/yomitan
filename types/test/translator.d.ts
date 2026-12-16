@@ -41,6 +41,7 @@ export type FindTermsOptionsPreset = {
     matchType?: FindTermsMatchType;
     deinflect?: boolean;
     mainDictionary?: string;
+    primaryDictionaries?: string[];
     sortFrequencyDictionary?: string | null;
     sortFrequencyDictionaryOrder?: FindTermsSortOrder;
     removeNonJapaneseCharacters?: boolean;

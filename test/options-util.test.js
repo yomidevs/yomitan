@@ -478,6 +478,7 @@ function createProfileOptionsUpdatedTestData1() {
                 name: 'Test Dictionary 2',
                 alias: 'Test Dictionary 2',
                 enabled: true,
+                allowPrimarySearches: false,
                 allowSecondarySearches: false,
                 definitionsCollapsible: 'not-collapsible',
                 partsOfSpeechFilter: true,
@@ -487,6 +488,7 @@ function createProfileOptionsUpdatedTestData1() {
                 name: 'Test Dictionary 1',
                 alias: 'Test Dictionary 1',
                 enabled: true,
+                allowPrimarySearches: false,
                 allowSecondarySearches: false,
                 definitionsCollapsible: 'not-collapsible',
                 partsOfSpeechFilter: true,
@@ -496,6 +498,7 @@ function createProfileOptionsUpdatedTestData1() {
                 name: 'Test Dictionary 3',
                 alias: 'Test Dictionary 3',
                 enabled: true,
+                allowPrimarySearches: false,
                 allowSecondarySearches: false,
                 definitionsCollapsible: 'not-collapsible',
                 partsOfSpeechFilter: true,
@@ -708,7 +711,7 @@ function createOptionsUpdatedTestData1() {
             },
         ],
         profileCurrent: 0,
-        version: 78,
+        version: 79,
         global: {
             database: {
                 prefixWildcardsSupported: false,
@@ -742,6 +745,24 @@ describe('OptionsUtil', () => {
         const optionsUpdated = structuredClone(await optionsUtil.update(options));
         const optionsExpected = createOptionsUpdatedTestData1();
         expect(optionsUpdated).toStrictEqual(optionsExpected);
+    });
+
+    test('Version 79 adds allowPrimarySearches from mainDictionary', async () => {
+        const optionsUtil = new OptionsUtil();
+        await optionsUtil.prepare();
+
+        const options = /** @type {import('core').SafeAny} */ (createOptionsUpdatedTestData1());
+        options.version = 78;
+        options.profiles[0].options.general.mainDictionary = 'Test Dictionary 2';
+        for (const dictionary of options.profiles[0].options.dictionaries) {
+            delete dictionary.allowPrimarySearches;
+        }
+        const optionsUpdated = structuredClone(await optionsUtil.update(options));
+
+        expect(optionsUpdated.version).toStrictEqual(79);
+        for (const dictionary of optionsUpdated.profiles[0].options.dictionaries) {
+            expect(dictionary.allowPrimarySearches).toStrictEqual(dictionary.name === 'Test Dictionary 2');
+        }
     });
 
     test('CumulativeFieldTemplatesUpdates', async () => {

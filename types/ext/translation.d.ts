@@ -69,9 +69,13 @@ export type FindTermsOptions = {
      */
     primaryReading: string;
     /**
-     * The name of the primary dictionary to search.
+     * The name of the fallback primary dictionary to use when no primary dictionaries are selected.
      */
     mainDictionary: string;
+    /**
+     * The names of the effective primary dictionaries used for grouping related terms.
+     */
+    primaryDictionaries: string[];
     /**
      * The name of the frequency dictionary used for sorting
      */
@@ -156,6 +160,10 @@ export type FindTermDictionary = {
      * Whether or not secondary term searches are allowed for this dictionary.
      */
     allowSecondarySearches: boolean;
+    /**
+     * Whether or not this dictionary contributes primary grouping sequences.
+     */
+    allowPrimarySearches: boolean;
     /**
      * Whether this dictionary's part of speech rules should be used to filter results.
      */

@@ -283,6 +283,7 @@ export type DictionaryOptions = {
     name: string;
     alias: string;
     enabled: boolean;
+    allowPrimarySearches: boolean;
     allowSecondarySearches: boolean;
     definitionsCollapsible: DictionaryDefinitionsCollapsible;
     partsOfSpeechFilter: boolean;

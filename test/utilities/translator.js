@@ -121,6 +121,7 @@ export function createFindTermsOptions(dictionaryName, optionsPresets, optionsAr
         matchType,
         deinflect,
         mainDictionary,
+        primaryDictionaries,
         sortFrequencyDictionary,
         sortFrequencyDictionaryOrder,
         removeNonJapaneseCharacters,
@@ -130,10 +131,13 @@ export function createFindTermsOptions(dictionaryName, optionsPresets, optionsAr
         language,
     } = preset;
 
+    const mainDictionaryValue = typeof mainDictionary !== 'undefined' && mainDictionary !== placeholder ? mainDictionary : dictionaryName;
+
     return {
         matchType: typeof matchType !== 'undefined' ? matchType : 'exact',
         deinflect: typeof deinflect !== 'undefined' ? deinflect : true,
-        mainDictionary: typeof mainDictionary !== 'undefined' && mainDictionary !== placeholder ? mainDictionary : dictionaryName,
+        mainDictionary: mainDictionaryValue,
+        primaryDictionaries: Array.isArray(primaryDictionaries) ? primaryDictionaries : (mainDictionaryValue.length > 0 ? [mainDictionaryValue] : []),
         sortFrequencyDictionary: typeof sortFrequencyDictionary !== 'undefined' ? sortFrequencyDictionary : null,
         sortFrequencyDictionaryOrder: typeof sortFrequencyDictionaryOrder !== 'undefined' ? sortFrequencyDictionaryOrder : 'ascending',
         removeNonJapaneseCharacters: typeof removeNonJapaneseCharacters !== 'undefined' ? removeNonJapaneseCharacters : false,

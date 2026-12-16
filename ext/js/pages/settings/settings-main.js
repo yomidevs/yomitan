@@ -39,6 +39,7 @@ import {PermissionsToggleController} from './permissions-toggle-controller.js';
 import {PersistentStorageController} from './persistent-storage-controller.js';
 import {PopupPreviewController} from './popup-preview-controller.js';
 import {PopupWindowController} from './popup-window-controller.js';
+import {PrimarySearchDictionaryController} from './primary-search-dictionary-controller.js';
 import {ProfileController} from './profile-controller.js';
 import {RecommendedSettingsController} from './recommended-settings-controller.js';
 import {ScanInputsController} from './scan-inputs-controller.js';
@@ -145,6 +146,9 @@ await Application.main(true, async (application) => {
 
     const permissionsToggleController = new PermissionsToggleController(settingsController);
     preparePromises.push(permissionsToggleController.prepare());
+
+    const primarySearchDictionaryController = new PrimarySearchDictionaryController(settingsController);
+    preparePromises.push(primarySearchDictionaryController.prepare());
 
     const secondarySearchDictionaryController = new SecondarySearchDictionaryController(settingsController);
     preparePromises.push(secondarySearchDictionaryController.prepare());
