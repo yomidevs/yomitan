@@ -922,6 +922,7 @@
                                         "name",
                                         "alias",
                                         "enabled",
+                                        "allowPrimarySearches",
                                         "allowSecondarySearches",
                                         "definitionsCollapsible",
                                         "partsOfSpeechFilter",
@@ -939,6 +940,10 @@
                                         "enabled": {
                                             "type": "boolean",
                                             "default": true
+                                        },
+                                        "allowPrimarySearches": {
+                                            "type": "boolean",
+                                            "default": false
                                         },
                                         "allowSecondarySearches": {
                                             "type": "boolean",

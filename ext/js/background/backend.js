@@ -100,6 +100,8 @@ export class Backend {
         this._ankiClipboardImageDataUrlCache = null;
         /** @type {?string} */
         this._defaultAnkiFieldTemplates = null;
+        /** @type {?Promise<Set<string>>} */
+        this._sequencedDictionaryNamesPromise = null;
         /** @type {RequestBuilder} */
         this._requestBuilder = new RequestBuilder();
         /** @type {AudioDownloader} */
@@ -555,7 +557,7 @@ export class Backend {
     async _onApiTermsFind({text, details, optionsContext}) {
         const options = this._getProfileOptions(optionsContext, false);
         const {general: {resultOutputMode: mode, maxResults}} = options;
-        const findTermsOptions = this._getTranslatorFindTermsOptions(mode, details, options);
+        const findTermsOptions = await this._getTranslatorFindTermsOptions(mode, details, options);
         const {dictionaryEntries, originalTextLength} = await this._translator.findTerms(mode, text, findTermsOptions);
         dictionaryEntries.splice(maxResults);
         return {dictionaryEntries, originalTextLength};
@@ -1748,7 +1750,7 @@ export class Backend {
 
         /** @type {import('api').FindTermsDetails} */
         const details = {matchType: 'exact', deinflect: true};
-        const findTermsOptions = this._getTranslatorFindTermsOptions(mode, details, options);
+        const findTermsOptions = await this._getTranslatorFindTermsOptions(mode, details, options);
         if (useAllFrequencyDictionaries) { findTermsOptions.useAllFrequencyDictionaries = true; }
         /** @type {import('api').ParseTextLine[]} */
         const results = [];
@@ -2733,6 +2735,7 @@ export class Backend {
      * @param {import('backend').DatabaseUpdateCause} cause
      */
     _triggerDatabaseUpdated(type, cause) {
+        this._sequencedDictionaryNamesPromise = null;
         void this._translator.clearDatabaseCaches();
         this._sendMessageAllTabsIgnoreResponse({action: 'applicationDatabaseUpdated', params: {type, cause}});
     }
@@ -2752,9 +2755,9 @@ export class Backend {
      * @param {import('translator').FindTermsMode} mode The display mode for the dictionary entries.
      * @param {import('api').FindTermsDetails} details Custom info for finding terms.
      * @param {import('settings').ProfileOptions} options The options.
-     * @returns {import('translation').FindTermsOptions} An options object.
+     * @returns {Promise<import('translation').FindTermsOptions>} An options object.
      */
-    _getTranslatorFindTermsOptions(mode, details, options) {
+    async _getTranslatorFindTermsOptions(mode, details, options) {
         let {matchType, deinflect, primaryReading} = details;
         if (typeof matchType !== 'string') { matchType = /** @type {import('translation').FindTermsMatchType} */ ('exact'); }
         if (typeof deinflect !== 'boolean') { deinflect = true; }
@@ -2769,23 +2772,42 @@ export class Backend {
             },
         } = options;
         const textReplacements = this._getTranslatorTextReplacements(textReplacementsOptions);
+        /** @type {string[]} */
+        const primaryDictionaries = [];
+        /** @type {?Set<string>} */
         let excludeDictionaryDefinitions = null;
-        if (mode === 'merge' && !enabledDictionaryMap.has(mainDictionary)) {
-            enabledDictionaryMap.set(mainDictionary, {
-                index: enabledDictionaryMap.size,
-                alias: mainDictionary,
-                allowSecondarySearches: false,
-                partsOfSpeechFilter: true,
-                useDeinflections: true,
-            });
-            excludeDictionaryDefinitions = new Set();
-            excludeDictionaryDefinitions.add(mainDictionary);
+        if (mode === 'merge') {
+            const sequencedDictionaryNames = await this._getSequencedDictionaryNames();
+            for (const {name, allowPrimarySearches} of options.dictionaries) {
+                if (allowPrimarySearches && sequencedDictionaryNames.has(name)) {
+                    primaryDictionaries.push(name);
+                }
+            }
+            if (primaryDictionaries.length === 0 && mainDictionary.length > 0 && sequencedDictionaryNames.has(mainDictionary)) {
+                primaryDictionaries.push(mainDictionary);
+            }
+            for (const dictionary of primaryDictionaries) {
+                if (enabledDictionaryMap.has(dictionary)) { continue; }
+                enabledDictionaryMap.set(dictionary, {
+                    index: enabledDictionaryMap.size,
+                    alias: dictionary,
+                    allowPrimarySearches: true,
+                    allowSecondarySearches: false,
+                    partsOfSpeechFilter: true,
+                    useDeinflections: true,
+                });
+                if (excludeDictionaryDefinitions === null) {
+                    excludeDictionaryDefinitions = new Set();
+                }
+                excludeDictionaryDefinitions.add(dictionary);
+            }
         }
         return {
             matchType,
             deinflect,
             primaryReading,
             mainDictionary,
+            primaryDictionaries,
             sortFrequencyDictionary,
             sortFrequencyDictionaryOrder,
             removeNonJapaneseCharacters: !alphanumeric,
@@ -2796,6 +2818,24 @@ export class Backend {
             language,
             useAllFrequencyDictionaries: false,
         };
+    }
+
+    /**
+     * @returns {Promise<Set<string>>}
+     */
+    async _getSequencedDictionaryNames() {
+        if (this._sequencedDictionaryNamesPromise === null) {
+            this._sequencedDictionaryNamesPromise = this._dictionaryDatabase.getDictionaryInfo().then((dictionaries) => {
+                const sequencedDictionaryNames = new Set();
+                for (const {title, sequenced} of dictionaries) {
+                    if (sequenced === true) {
+                        sequencedDictionaryNames.add(title);
+                    }
+                }
+                return sequencedDictionaryNames;
+            });
+        }
+        return await this._sequencedDictionaryNamesPromise;
     }
 
     /**
@@ -2819,10 +2859,11 @@ export class Backend {
         const enabledDictionaryMap = new Map();
         for (const dictionary of options.dictionaries) {
             if (!dictionary.enabled) { continue; }
-            const {name, alias, allowSecondarySearches, partsOfSpeechFilter, useDeinflections} = dictionary;
+            const {name, alias, allowPrimarySearches, allowSecondarySearches, partsOfSpeechFilter, useDeinflections} = dictionary;
             enabledDictionaryMap.set(name, {
                 index: enabledDictionaryMap.size,
                 alias,
+                allowPrimarySearches,
                 allowSecondarySearches,
                 partsOfSpeechFilter,
                 useDeinflections,

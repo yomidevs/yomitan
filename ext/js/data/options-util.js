@@ -590,6 +590,7 @@ export class OptionsUtil {
             this._updateVersion76,
             this._updateVersion77,
             this._updateVersion78,
+            this._updateVersion79,
         ];
         /* eslint-enable @typescript-eslint/unbound-method */
         if (typeof targetVersion === 'number' && targetVersion < result.length) {
@@ -1868,6 +1869,22 @@ export class OptionsUtil {
     async _updateVersion78(options) {
         for (const profile of options.profiles) {
             profile.options.scanning.scanOnDoubleClick = false;
+        }
+    }
+
+    /**
+     * - Added dictionaries[].allowPrimarySearches.
+     * - Migrates general.mainDictionary to allowPrimarySearches for the matching dictionary.
+     * @type {import('options-util').UpdateFunction}
+     */
+    _updateVersion79(options) {
+        for (const profile of options.profiles) {
+            const profileOptions = profile.options;
+            if (!Array.isArray(profileOptions.dictionaries)) { continue; }
+            const mainDictionary = typeof profileOptions.general?.mainDictionary === 'string' ? profileOptions.general.mainDictionary : '';
+            for (const dictionary of profileOptions.dictionaries) {
+                dictionary.allowPrimarySearches = (mainDictionary !== '' && dictionary.name === mainDictionary);
+            }
         }
     }
 

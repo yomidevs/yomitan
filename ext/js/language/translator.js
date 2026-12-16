@@ -26,6 +26,9 @@ import {MultiLanguageTransformer} from './multi-language-transformer.js';
 import {MAX_PROCESS_VARIANTS} from './text-processors.js';
 import {isCodePointChinese} from './zh/chinese.js';
 
+const MAX_RELATED_GROUP_ROUNDS = 4;
+const MAX_RELATED_GROUP_ENTRIES = 1000;
+
 /**
  * Class which finds term and kanji dictionary entries for text.
  */
@@ -708,43 +711,309 @@ export class Translator {
      */
     async _getRelatedDictionaryEntries(dictionaryEntries, options, tagAggregator) {
         const {mainDictionary, enabledDictionaryMap, language, primaryReading} = options;
-        /** @type {import('translator').SequenceQuery[]} */
-        const sequenceList = [];
-        /** @type {import('translation-internal').DictionaryEntryGroup[]} */
-        const groupedDictionaryEntries = [];
-        /** @type {Map<number, import('translation-internal').DictionaryEntryGroup>} */
-        const groupedDictionaryEntriesMap = new Map();
+        const primaryDictionarySet = new Set(Array.isArray(options.primaryDictionaries) ? options.primaryDictionaries : []);
+        if (primaryDictionarySet.size === 0 && mainDictionary.length > 0) {
+            primaryDictionarySet.add(mainDictionary);
+        }
+        const secondarySearchDictionaryMap = this._getSecondarySearchDictionaryMap(enabledDictionaryMap);
+        const readingNormalizer = this._readingNormalizers.get(language);
+
         /** @type {Map<number, import('translation-internal').TermDictionaryEntry>} */
-        const ungroupedDictionaryEntriesMap = new Map();
-        for (const dictionaryEntry of dictionaryEntries) {
-            const {definitions: [{id, dictionary, sequences: [sequence]}]} = dictionaryEntry;
-            if (mainDictionary === dictionary && sequence >= 0) {
-                let group = groupedDictionaryEntriesMap.get(sequence);
-                if (typeof group === 'undefined') {
-                    group = {
-                        ids: new Set(),
-                        dictionaryEntries: [],
-                    };
-                    sequenceList.push({query: sequence, dictionary});
-                    groupedDictionaryEntries.push(group);
-                    groupedDictionaryEntriesMap.set(sequence, group);
-                }
-                group.dictionaryEntries.push(dictionaryEntry);
-                group.ids.add(id);
-            } else {
-                ungroupedDictionaryEntriesMap.set(id, dictionaryEntry);
+        const entryMap = new Map();
+        /** @type {Map<number, number>} */
+        const parentMap = new Map();
+        /** @type {Map<number, number>} */
+        const sizeMap = new Map();
+        /** @type {Map<number, number>} */
+        const seedOrderMap = new Map();
+        /** @type {Map<string, number[]>} */
+        const headwordMap = new Map();
+        /** @type {Map<string, {dictionary: string, sequence: number, order: number, ids: number[]}>} */
+        const sequenceGroupMap = new Map();
+        /** @type {Set<string>} */
+        const queriedSequenceKeySet = new Set();
+        /** @type {Set<string>} */
+        const queriedSecondaryKeySet = new Set();
+        /** @type {Set<number>} */
+        const initialIdSet = new Set();
+        let nextGroupOrder = 0;
+
+        /**
+         * @param {string} term
+         * @param {string} reading
+         * @returns {string}
+         */
+        const createHeadwordKey = (term, reading) => {
+            const normalizedReading = typeof readingNormalizer === 'undefined' ? reading : readingNormalizer(reading);
+            return this._createMapKey([term, normalizedReading]);
+        };
+
+        /**
+         * @param {number} id
+         * @returns {number}
+         */
+        const findRoot = (id) => {
+            let root = id;
+            while (true) {
+                const parent = parentMap.get(root);
+                if (typeof parent === 'undefined' || parent === root) { break; }
+                root = parent;
             }
+            let current = id;
+            while (current !== root) {
+                const next = parentMap.get(current);
+                if (typeof next === 'undefined') { break; }
+                parentMap.set(current, root);
+                current = next;
+            }
+            return root;
+        };
+
+        /**
+         * @param {number} id1
+         * @param {number} id2
+         * @returns {boolean}
+         */
+        const unionIds = (id1, id2) => {
+            let root1 = findRoot(id1);
+            let root2 = findRoot(id2);
+            if (root1 === root2) { return false; }
+            const size1 = sizeMap.get(root1) ?? 1;
+            const size2 = sizeMap.get(root2) ?? 1;
+            if (size1 + size2 > MAX_RELATED_GROUP_ENTRIES) { return false; }
+            if (size1 < size2) {
+                const temp = root1;
+                root1 = root2;
+                root2 = temp;
+            }
+            parentMap.set(root2, root1);
+            sizeMap.set(root1, size1 + size2);
+            const seedOrder1 = seedOrderMap.get(root1);
+            const seedOrder2 = seedOrderMap.get(root2);
+            if (typeof seedOrder2 === 'number' && (typeof seedOrder1 !== 'number' || seedOrder2 < seedOrder1)) {
+                seedOrderMap.set(root1, seedOrder2);
+            }
+            seedOrderMap.delete(root2);
+            return true;
+        };
+
+        /**
+         * @param {number} id
+         * @returns {number|undefined}
+         */
+        const getSeedOrder = (id) => seedOrderMap.get(findRoot(id));
+
+        /**
+         * @param {number} id
+         * @param {number} order
+         * @returns {boolean}
+         */
+        const setSeedOrder = (id, order) => {
+            const root = findRoot(id);
+            const existing = seedOrderMap.get(root);
+            if (typeof existing === 'number' && existing <= order) { return false; }
+            seedOrderMap.set(root, order);
+            return true;
+        };
+
+        /**
+         * @param {import('translation-internal').TermDictionaryEntry} entry
+         * @returns {number}
+         */
+        const addEntry = (entry) => {
+            const {id} = entry.definitions[0];
+            if (entryMap.has(id)) { return id; }
+            entryMap.set(id, entry);
+            parentMap.set(id, id);
+            sizeMap.set(id, 1);
+            const {term, reading} = entry.headwords[0];
+            const key = createHeadwordKey(term, reading);
+            let ids = headwordMap.get(key);
+            if (typeof ids === 'undefined') {
+                ids = [];
+                headwordMap.set(key, ids);
+            }
+            ids.push(id);
+            return id;
+        };
+
+        /**
+         * @param {string} dictionary
+         * @param {number} sequence
+         * @param {number} id
+         * @returns {boolean}
+         */
+        const attachToSequenceGroup = (dictionary, sequence, id) => {
+            let changed = false;
+            const sequenceKey = this._createMapKey([dictionary, sequence]);
+            let sequenceGroup = sequenceGroupMap.get(sequenceKey);
+            if (typeof sequenceGroup === 'undefined') {
+                sequenceGroup = {dictionary, sequence, order: nextGroupOrder, ids: []};
+                ++nextGroupOrder;
+                sequenceGroupMap.set(sequenceKey, sequenceGroup);
+                changed = true;
+            }
+            if (!sequenceGroup.ids.includes(id)) {
+                sequenceGroup.ids.push(id);
+                changed = true;
+            }
+            for (const otherId of sequenceGroup.ids) {
+                if (otherId !== id && unionIds(id, otherId)) { changed = true; }
+            }
+            if (setSeedOrder(id, sequenceGroup.order)) { changed = true; }
+            return changed;
+        };
+
+        /**
+         * @returns {boolean}
+         */
+        const coalesceGroupsByHeadword = () => {
+            let changed = false;
+            for (const ids of headwordMap.values()) {
+                if (ids.length < 2) { continue; }
+                let seededId = -1;
+                for (const id of ids) {
+                    if (typeof getSeedOrder(id) === 'number') {
+                        seededId = id;
+                        break;
+                    }
+                }
+                if (seededId < 0) { continue; }
+                for (const id of ids) {
+                    if (id === seededId) { continue; }
+                    if (findRoot(seededId) === findRoot(id)) { continue; }
+                    if (unionIds(seededId, id)) { changed = true; }
+                }
+            }
+            return changed;
+        };
+
+        /**
+         * @returns {Promise<boolean>}
+         */
+        const expandSequences = async () => {
+            /** @type {Map<string, import('translator').SequenceQuery>} */
+            const queriesMap = new Map();
+            for (const [id, entry] of entryMap.entries()) {
+                if (typeof getSeedOrder(id) !== 'number') { continue; }
+                const {dictionary, sequences: [sequence]} = entry.definitions[0];
+                if (!primaryDictionarySet.has(dictionary) || sequence <= 0) { continue; }
+                const sequenceKey = this._createMapKey([dictionary, sequence]);
+                if (queriedSequenceKeySet.has(sequenceKey) || queriesMap.has(sequenceKey)) { continue; }
+                queriesMap.set(sequenceKey, {query: sequence, dictionary});
+            }
+            if (queriesMap.size === 0) { return false; }
+            const sequenceQueries = [...queriesMap.values()];
+            for (const sequenceKey of queriesMap.keys()) {
+                queriedSequenceKeySet.add(sequenceKey);
+            }
+            let changed = false;
+            const databaseEntries = await this._database.findTermsBySequenceBulk(sequenceQueries);
+            for (const databaseEntry of databaseEntries) {
+                const {index} = databaseEntry;
+                const query = sequenceQueries[index];
+                if (typeof query === 'undefined') { continue; }
+                if (!entryMap.has(databaseEntry.id)) {
+                    const {term} = databaseEntry;
+                    const dictionaryEntry = this._createTermDictionaryEntryFromDatabaseEntry(databaseEntry, term, term, term, [], [], false, enabledDictionaryMap, tagAggregator, primaryReading);
+                    addEntry(dictionaryEntry);
+                    changed = true;
+                }
+                if (attachToSequenceGroup(query.dictionary, query.query, databaseEntry.id)) { changed = true; }
+            }
+            return changed;
+        };
+
+        /**
+         * @returns {Promise<boolean>}
+         */
+        const expandSecondary = async () => {
+            if (secondarySearchDictionaryMap.size === 0) { return false; }
+            /** @type {import('dictionary-database').TermExactRequest[]} */
+            const termList = [];
+            /** @type {number[]} */
+            const representativeIdList = [];
+            for (const [key, ids] of headwordMap.entries()) {
+                if (queriedSecondaryKeySet.has(key)) { continue; }
+                let seededId = -1;
+                for (const id of ids) {
+                    if (typeof getSeedOrder(id) === 'number') {
+                        seededId = id;
+                        break;
+                    }
+                }
+                if (seededId < 0) { continue; }
+                const entry = entryMap.get(seededId);
+                if (typeof entry === 'undefined') { continue; }
+                const {term, reading} = entry.headwords[0];
+                queriedSecondaryKeySet.add(key);
+                termList.push({term, reading});
+                representativeIdList.push(seededId);
+            }
+            if (termList.length === 0) { return false; }
+            let changed = false;
+            const databaseEntries = await this._database.findTermsExactBulk(termList, secondarySearchDictionaryMap);
+            this._sortDatabaseEntriesByIndex(databaseEntries);
+            for (const databaseEntry of databaseEntries) {
+                const {index, id} = databaseEntry;
+                const representativeId = representativeIdList[index];
+                if (typeof representativeId === 'undefined') { continue; }
+                if (!entryMap.has(id)) {
+                    const sourceText = termList[index].term;
+                    const dictionaryEntry = this._createTermDictionaryEntryFromDatabaseEntry(databaseEntry, sourceText, sourceText, sourceText, [], [], false, enabledDictionaryMap, tagAggregator, primaryReading);
+                    addEntry(dictionaryEntry);
+                    changed = true;
+                }
+                if (unionIds(representativeId, id)) { changed = true; }
+            }
+            return changed;
+        };
+
+        for (const dictionaryEntry of dictionaryEntries) {
+            const id = addEntry(dictionaryEntry);
+            initialIdSet.add(id);
         }
 
-        if (sequenceList.length > 0) {
-            const secondarySearchDictionaryMap = this._getSecondarySearchDictionaryMap(enabledDictionaryMap);
-            await this._addRelatedDictionaryEntries(groupedDictionaryEntries, ungroupedDictionaryEntriesMap, sequenceList, enabledDictionaryMap, tagAggregator, primaryReading);
-            for (const group of groupedDictionaryEntries) {
-                this._sortTermDictionaryEntriesById(group.dictionaryEntries);
+        for (const dictionaryEntry of dictionaryEntries) {
+            const {id, dictionary, sequences: [sequence]} = dictionaryEntry.definitions[0];
+            if (!primaryDictionarySet.has(dictionary) || sequence <= 0) { continue; }
+            attachToSequenceGroup(dictionary, sequence, id);
+        }
+
+        for (let round = 0; round < MAX_RELATED_GROUP_ROUNDS; ++round) {
+            let changed = false;
+            if (await expandSequences()) { changed = true; }
+            if (coalesceGroupsByHeadword()) { changed = true; }
+            if (await expandSecondary()) { changed = true; }
+            if (!changed) { break; }
+        }
+
+        /** @type {Map<number, import('translation-internal').DictionaryEntryGroup & {order: number}>} */
+        const groupMap = new Map();
+        /** @type {Map<number, import('translation-internal').TermDictionaryEntry>} */
+        const ungroupedDictionaryEntriesMap = new Map();
+        for (const [id, dictionaryEntry] of entryMap.entries()) {
+            const root = findRoot(id);
+            const order = seedOrderMap.get(root);
+            if (typeof order !== 'number') {
+                if (initialIdSet.has(id)) {
+                    ungroupedDictionaryEntriesMap.set(id, dictionaryEntry);
+                }
+                continue;
             }
-            if (ungroupedDictionaryEntriesMap.size > 0 || secondarySearchDictionaryMap.size > 0) {
-                await this._addSecondaryRelatedDictionaryEntries(language, groupedDictionaryEntries, ungroupedDictionaryEntriesMap, enabledDictionaryMap, secondarySearchDictionaryMap, tagAggregator, primaryReading);
+            let group = groupMap.get(root);
+            if (typeof group === 'undefined') {
+                group = {ids: new Set(), dictionaryEntries: [], order};
+                groupMap.set(root, group);
             }
+            group.ids.add(id);
+            group.dictionaryEntries.push(dictionaryEntry);
+        }
+
+        const groupedDictionaryEntries = [...groupMap.values()];
+        groupedDictionaryEntries.sort((a, b) => a.order - b.order);
+        for (const group of groupedDictionaryEntries) {
+            this._sortTermDictionaryEntriesById(group.dictionaryEntries);
         }
 
         const newDictionaryEntries = [];
@@ -753,104 +1022,6 @@ export class Translator {
         }
         newDictionaryEntries.push(...this._groupDictionaryEntriesByHeadword(language, ungroupedDictionaryEntriesMap.values(), tagAggregator, primaryReading));
         return newDictionaryEntries;
-    }
-
-    /**
-     * @param {import('translation-internal').DictionaryEntryGroup[]} groupedDictionaryEntries
-     * @param {Map<number, import('translation-internal').TermDictionaryEntry>} ungroupedDictionaryEntriesMap
-     * @param {import('translator').SequenceQuery[]} sequenceList
-     * @param {import('translation').TermEnabledDictionaryMap} enabledDictionaryMap
-     * @param {TranslatorTagAggregator} tagAggregator
-     * @param {string} primaryReading
-     */
-    async _addRelatedDictionaryEntries(groupedDictionaryEntries, ungroupedDictionaryEntriesMap, sequenceList, enabledDictionaryMap, tagAggregator, primaryReading) {
-        const databaseEntries = await this._database.findTermsBySequenceBulk(sequenceList);
-        for (const databaseEntry of databaseEntries) {
-            const {dictionaryEntries, ids} = groupedDictionaryEntries[databaseEntry.index];
-            const {id} = databaseEntry;
-            if (ids.has(id)) { continue; }
-
-            const {term} = databaseEntry;
-            const dictionaryEntry = this._createTermDictionaryEntryFromDatabaseEntry(databaseEntry, term, term, term, [], [], false, enabledDictionaryMap, tagAggregator, primaryReading);
-            dictionaryEntries.push(dictionaryEntry);
-            ids.add(id);
-            ungroupedDictionaryEntriesMap.delete(id);
-        }
-    }
-
-    /**
-     * @param {string} language
-     * @param {import('translation-internal').DictionaryEntryGroup[]} groupedDictionaryEntries
-     * @param {Map<number, import('translation-internal').TermDictionaryEntry>} ungroupedDictionaryEntriesMap
-     * @param {import('translation').TermEnabledDictionaryMap} enabledDictionaryMap
-     * @param {import('translation').TermEnabledDictionaryMap} secondarySearchDictionaryMap
-     * @param {TranslatorTagAggregator} tagAggregator
-     * @param {string} primaryReading
-     */
-    async _addSecondaryRelatedDictionaryEntries(language, groupedDictionaryEntries, ungroupedDictionaryEntriesMap, enabledDictionaryMap, secondarySearchDictionaryMap, tagAggregator, primaryReading) {
-        // Prepare grouping info
-        /** @type {import('dictionary-database').TermExactRequest[]} */
-        const termList = [];
-        const targetList = [];
-        /** @type {Map<string, {groups: import('translation-internal').DictionaryEntryGroup[]}>} */
-        const targetMap = new Map();
-
-        const readingNormalizer = this._readingNormalizers.get(language);
-
-        for (const group of groupedDictionaryEntries) {
-            const {dictionaryEntries} = group;
-            for (const dictionaryEntry of dictionaryEntries) {
-                const {term, reading} = dictionaryEntry.headwords[0];
-                const normalizedReading = typeof readingNormalizer === 'undefined' ? reading : readingNormalizer(reading);
-                const key = this._createMapKey([term, normalizedReading]);
-                let target = targetMap.get(key);
-                if (typeof target === 'undefined') {
-                    target = {
-                        groups: [],
-                    };
-                    targetMap.set(key, target);
-                    termList.push({term, reading});
-                    targetList.push(target);
-                }
-                target.groups.push(group);
-            }
-        }
-
-        // Group unsequenced dictionary entries with sequenced entries that have a matching [term, reading].
-        for (const [id, dictionaryEntry] of ungroupedDictionaryEntriesMap.entries()) {
-            const {term, reading} = dictionaryEntry.headwords[0];
-            const normalizedReading = typeof readingNormalizer === 'undefined' ? reading : readingNormalizer(reading);
-            const key = this._createMapKey([term, normalizedReading]);
-            const target = targetMap.get(key);
-            if (typeof target === 'undefined') { continue; }
-
-            for (const {ids, dictionaryEntries} of target.groups) {
-                if (ids.has(id)) { continue; }
-                dictionaryEntries.push(dictionaryEntry);
-                ids.add(id);
-            }
-            ungroupedDictionaryEntriesMap.delete(id);
-        }
-
-        // Search database for additional secondary terms
-        if (termList.length === 0 || secondarySearchDictionaryMap.size === 0) { return; }
-
-        const databaseEntries = await this._database.findTermsExactBulk(termList, secondarySearchDictionaryMap);
-        this._sortDatabaseEntriesByIndex(databaseEntries);
-
-        for (const databaseEntry of databaseEntries) {
-            const {index, id} = databaseEntry;
-            const sourceText = termList[index].term;
-            const target = targetList[index];
-            for (const {ids, dictionaryEntries} of target.groups) {
-                if (ids.has(id)) { continue; }
-
-                const dictionaryEntry = this._createTermDictionaryEntryFromDatabaseEntry(databaseEntry, sourceText, sourceText, sourceText, [], [], false, enabledDictionaryMap, tagAggregator, primaryReading);
-                dictionaryEntries.push(dictionaryEntry);
-                ids.add(id);
-                ungroupedDictionaryEntriesMap.delete(id);
-            }
-        }
     }
 
     /**

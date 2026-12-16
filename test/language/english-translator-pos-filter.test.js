@@ -66,6 +66,7 @@ describe('English translator POS filtering', () => {
             matchType: 'exact',
             deinflect: true,
             mainDictionary: dictionary,
+            primaryDictionaries: [dictionary],
             sortFrequencyDictionary: null,
             sortFrequencyDictionaryOrder: 'descending',
             removeNonJapaneseCharacters: false,
@@ -75,6 +76,7 @@ describe('English translator POS filtering', () => {
                 [dictionary, {
                     index: 0,
                     alias: dictionary,
+                    allowPrimarySearches: false,
                     allowSecondarySearches: false,
                     partsOfSpeechFilter: true,
                     useDeinflections: true,

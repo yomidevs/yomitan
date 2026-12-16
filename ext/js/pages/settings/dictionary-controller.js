@@ -819,6 +819,7 @@ export class DictionaryController {
             name,
             alias: name,
             enabled,
+            allowPrimarySearches: false,
             allowSecondarySearches: false,
             definitionsCollapsible: 'not-collapsible',
             partsOfSpeechFilter: true,

@@ -2516,11 +2516,11 @@ button.hotkey-list-item-enabled-button[data-scope-count='0'] {
     width: 26px;
 }
 
-/* Secondary search dictionary settings */
-.secondary-search-dictionary-list {
+/* Search dictionary settings */
+.search-dictionary-list {
     margin-top: 0.5em;
 }
-.secondary-search-dictionary-item {
+.search-dictionary-item {
     padding: 0.375em 0;
 }
 
