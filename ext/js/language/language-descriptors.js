@@ -445,6 +445,15 @@ const languageDescriptors = [
         textPreprocessors: capitalizationPreprocessors,
     },
     {
+        iso: 'nan',
+        iso639_3: 'nan',
+        name: 'Taiwanese Hokkien',
+        exampleText: '讀',
+        textPreprocessors: {
+            normalizeRadicalCharacters,
+        },
+    },
+    {
         iso: 'nl',
         iso639_3: 'nld',
         name: 'Dutch',

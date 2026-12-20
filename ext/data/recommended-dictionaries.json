@@ -911,6 +911,39 @@
             }
         ]
     },
+    "nan": {
+        "frequency": [
+            {
+                "name": "台語詞頻",
+                "description": "Taiwanese Hokkien word frequency ranks from written and spoken Taigi text.",
+                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
+                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-freq.zip"
+            }
+        ],
+        "grammar": [],
+        "kanji": [],
+        "pronunciation": [],
+        "terms": [
+            {
+                "name": "教育部台語辭典",
+                "description": "The Ministry of Education's dictionary of frequently used Taiwanese Hokkien: Mandarin definitions, Tâi-lô readings, example sentences and tone colours.",
+                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
+                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-moe.zip"
+            },
+            {
+                "name": "台華線頂對照典",
+                "description": "Taiwanese Hokkien to Mandarin dictionary with Tâi-lô readings and tone colours, from the 台華線頂對照典 via ChhoeTaigi.",
+                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
+                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-taihoa.zip"
+            },
+            {
+                "name": "iTaigi 華台對照典",
+                "description": "Community-contributed modern Taiwanese Hokkien words with Mandarin equivalents, Tâi-lô readings and tone colours.",
+                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
+                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-itaigi.zip"
+            }
+        ]
+    },
     "nb": {
         "frequency": [],
         "grammar": [],
@@ -1516,14 +1549,7 @@
         ]
     },
     "zh": {
-        "frequency": [
-            {
-                "name": "台語詞頻",
-                "description": "Taiwanese Hokkien (Taigi) word frequency ranks from written and spoken Taigi text. For Taigi, not Mandarin.",
-                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
-                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-freq.zip"
-            }
-        ],
+        "frequency": [],
         "grammar": [],
         "kanji": [
             {
@@ -1546,18 +1572,6 @@
                 "description": "Chinese to English dictionary created from Wiktionary data.",
                 "homepage": "https://yomidevs.github.io/wiktionary-to-yomitan/download/",
                 "downloadUrl": "https://huggingface.co/datasets/daxida/wty-release/resolve/main/latest/dict/zh/en/wty-zh-en.zip"
-            },
-            {
-                "name": "台華線頂對照典",
-                "description": "Taiwanese Hokkien (Taigi) to Mandarin dictionary with Tâi-lô readings and tone colours, from the 台華線頂對照典 via ChhoeTaigi.",
-                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
-                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-taihoa.zip"
-            },
-            {
-                "name": "iTaigi 華台對照典",
-                "description": "Community-contributed modern Taiwanese Hokkien (Taigi) words with Mandarin equivalents, Tâi-lô readings and tone colours.",
-                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
-                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-itaigi.zip"
             }
         ]
     }

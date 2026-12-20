@@ -228,6 +228,11 @@ type AllTextProcessors = {
     hy: {
         pre: CapitalizationPreprocessors;
     };
+    nan: {
+        pre: {
+            normalizeRadicalCharacters: TextProcessor;
+        };
+    };
     nl: {
         pre: CapitalizationPreprocessors;
     };
