@@ -953,6 +953,12 @@
                 "description": "Embree's Dictionary of Southern Min (1973): Taiwanese Hokkien words with English definitions, parts of speech and Tâi-lô readings.",
                 "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
                 "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-embree.zip"
+            },
+            {
+                "name": "台羅索引",
+                "description": "Index for looking Taiwanese Hokkien words up by Tâi-lô romanization typed without tone marks.",
+                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
+                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-lomaji.zip"
             }
         ]
     },

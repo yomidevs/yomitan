@@ -229,7 +229,7 @@ type AllTextProcessors = {
         pre: CapitalizationPreprocessors;
     };
     nan: {
-        pre: {
+        pre: CapitalizationPreprocessors & {
             normalizeRadicalCharacters: TextProcessor;
         };
     };

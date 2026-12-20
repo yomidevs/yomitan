@@ -449,7 +449,9 @@ const languageDescriptors = [
         iso639_3: 'nan',
         name: 'Taiwanese Hokkien',
         exampleText: '讀',
+        readingNormalizer: normalizePinyin,
         textPreprocessors: {
+            ...capitalizationPreprocessors,
             normalizeRadicalCharacters,
         },
     },
