@@ -20,9 +20,16 @@ import type * as Dictionary from './dictionary';
 import type * as DictionaryImporter from './dictionary-importer';
 import type * as Settings from './settings';
 
-export type termEntriesInput = {
+/**
+ * Selects the profile a request applies to. At most one of the two may be given;
+ * if neither is given, the current profile is used.
+ */
+export type profileSelectorInput =
+    | {profileIndex?: number, profileId?: never}
+    | {profileIndex?: never, profileId?: string};
+
+export type termEntriesInput = profileSelectorInput & {
     term: string | string[];
-    profileIndex?: number;
 };
 
 export type termEntriesResponse = {
@@ -31,33 +38,33 @@ export type termEntriesResponse = {
     index: number;
 };
 
-export type kanjiEntriesInput = {
+export type kanjiEntriesInput = profileSelectorInput & {
     character: string;
-    profileIndex?: number;
 };
 
-export type ankiFieldsInput = {
+export type ankiFieldsInput = profileSelectorInput & {
     text: string;
     type: 'term' | 'kanji';
     markers: [string];
     maxEntries: number;
     includeMedia?: boolean;
-    profileIndex?: number;
 };
 
-export type tokenizeInput = {
+export type tokenizeInput = profileSelectorInput & {
     text: string | string[];
     scanLength: number;
-    profileIndex?: number;
+    parser?: string;
 };
 
-export type ankiCardFormatsInput = {
-    profileIndex?: number;
-};
+export type ankiCardFormatsInput = profileSelectorInput;
+
+export type dictionaryInfoInput = profileSelectorInput;
 
 export type dictionaryInfoOptions = Pick<Settings.DictionaryOptions, 'alias' | 'enabled' | 'definitionsCollapsible'>;
 
 export type dictionaryInfoResponse = (DictionaryImporter.Summary & {options: dictionaryInfoOptions | null})[];
+
+export type displayOptionsInput = profileSelectorInput;
 
 export type displayGeneralOptionsKey = (
     'language' |
@@ -89,6 +96,19 @@ export type displayGeneralOptions = Pick<Settings.GeneralOptions, displayGeneral
 export type displayOptionsResponse = {
     general: displayGeneralOptions;
     scanning: Pick<Settings.ScanningOptions, 'enableSearchTags'>;
+};
+
+export type profileSummary = {
+    index: number;
+    id: string;
+    name: string;
+    language: string;
+};
+
+export type profilesResponse = {
+    currentProfileIndex: number;
+    currentProfileId: string;
+    profiles: profileSummary[];
 };
 
 export type dictionaryMediaInput = {
