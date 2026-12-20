@@ -926,7 +926,7 @@
         "terms": [
             {
                 "name": "教育部台語辭典",
-                "description": "The Ministry of Education's dictionary of frequently used Taiwanese Hokkien: Mandarin definitions, Tâi-lô readings, example sentences and tone colours.",
+                "description": "The Ministry of Education's dictionary of frequently used Taiwanese Hokkien: Mandarin definitions, Tâi-lô readings and example sentences.",
                 "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
                 "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-moe.zip"
             },
