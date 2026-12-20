@@ -20,10 +20,16 @@ import type * as Dictionary from './dictionary';
 import type * as DictionaryImporter from './dictionary-importer';
 import type * as Settings from './settings';
 
-export type termEntriesInput = {
+/**
+ * Selects the profile a request applies to. At most one of the two may be given;
+ * if neither is given, the current profile is used.
+ */
+export type profileSelectorInput =
+    | {profileIndex?: number, profileId?: never}
+    | {profileIndex?: never, profileId?: string};
+
+export type termEntriesInput = profileSelectorInput & {
     term: string | string[];
-    profileIndex?: number;
-    profileId?: string;
 };
 
 export type termEntriesResponse = {
@@ -32,48 +38,33 @@ export type termEntriesResponse = {
     index: number;
 };
 
-export type kanjiEntriesInput = {
+export type kanjiEntriesInput = profileSelectorInput & {
     character: string;
-    profileIndex?: number;
-    profileId?: string;
 };
 
-export type ankiFieldsInput = {
+export type ankiFieldsInput = profileSelectorInput & {
     text: string;
     type: 'term' | 'kanji';
     markers: [string];
     maxEntries: number;
     includeMedia?: boolean;
-    profileIndex?: number;
-    profileId?: string;
 };
 
-export type tokenizeInput = {
+export type tokenizeInput = profileSelectorInput & {
     text: string | string[];
     scanLength: number;
     parser?: string;
-    profileIndex?: number;
-    profileId?: string;
 };
 
-export type ankiCardFormatsInput = {
-    profileIndex?: number;
-    profileId?: string;
-};
+export type ankiCardFormatsInput = profileSelectorInput;
 
-export type dictionaryInfoInput = {
-    profileIndex?: number;
-    profileId?: string;
-};
+export type dictionaryInfoInput = profileSelectorInput;
 
 export type dictionaryInfoOptions = Pick<Settings.DictionaryOptions, 'alias' | 'enabled' | 'definitionsCollapsible'>;
 
 export type dictionaryInfoResponse = (DictionaryImporter.Summary & {options: dictionaryInfoOptions | null})[];
 
-export type displayOptionsInput = {
-    profileIndex?: number;
-    profileId?: string;
-};
+export type displayOptionsInput = profileSelectorInput;
 
 export type displayGeneralOptionsKey = (
     'language' |

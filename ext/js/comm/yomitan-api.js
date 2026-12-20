@@ -392,14 +392,12 @@ export class YomitanApi {
     /**
      * Resolves the profile selected by a request body, which may specify at most one of
      * `profileIndex` and `profileId`. If neither is specified, the current profile is used.
-     * @param {unknown} parsedBody
+     * @param {import('yomitan-api.js').profileSelectorInput} input
      * @param {import('settings').Options} optionsFull
      * @returns {number}
      * @throws {Error}
      */
-    _resolveProfileIndex(parsedBody, optionsFull) {
-        /** @type {{profileIndex?: unknown, profileId?: unknown}} */
-        const {profileIndex, profileId} = (typeof parsedBody === 'object' && parsedBody !== null) ? parsedBody : {};
+    _resolveProfileIndex({profileIndex, profileId}, optionsFull) {
         const hasProfileIndex = typeof profileIndex !== 'undefined';
         const hasProfileId = typeof profileId !== 'undefined';
         if (hasProfileIndex && hasProfileId) {
