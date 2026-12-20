@@ -932,15 +932,27 @@
             },
             {
                 "name": "台華線頂對照典",
-                "description": "Taiwanese Hokkien to Mandarin dictionary with Tâi-lô readings and tone colours, from the 台華線頂對照典 via ChhoeTaigi.",
+                "description": "Taiwanese Hokkien to Mandarin dictionary with Tâi-lô readings, from the 台華線頂對照典 via ChhoeTaigi.",
                 "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
                 "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-taihoa.zip"
             },
             {
                 "name": "iTaigi 華台對照典",
-                "description": "Community-contributed modern Taiwanese Hokkien words with Mandarin equivalents, Tâi-lô readings and tone colours.",
+                "description": "Community-contributed modern Taiwanese Hokkien words with Mandarin equivalents and Tâi-lô readings.",
                 "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
                 "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-itaigi.zip"
+            },
+            {
+                "name": "Maryknoll 台英辭典",
+                "description": "Maryknoll Taiwanese-English Dictionary (1976): Taiwanese Hokkien words with English definitions and Tâi-lô readings.",
+                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
+                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-maryknoll.zip"
+            },
+            {
+                "name": "Embree 台英辭典",
+                "description": "Embree's Dictionary of Southern Min (1973): Taiwanese Hokkien words with English definitions, parts of speech and Tâi-lô readings.",
+                "homepage": "https://github.com/rodrigo-suarezmajor/taigi-yomitan",
+                "downloadUrl": "https://github.com/rodrigo-suarezmajor/taigi-yomitan/releases/latest/download/taigi-embree.zip"
             }
         ]
     },
