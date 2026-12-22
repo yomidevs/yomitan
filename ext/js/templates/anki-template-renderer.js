@@ -780,7 +780,7 @@ export class AnkiTemplateRenderer {
             case 'structured-content': {
                 const glossaryStrings = this._extractGlossaryData(content, structuredContentGenerator);
                 if (glossaryStrings.length > 0) {
-                    return glossaryStrings.join('<br>\n');
+                    return glossaryStrings.join('<br>');
                 } else {
                     const node = structuredContentGenerator.createStructuredContent(content.content, dictionary);
                     return node !== null ? this._getStructuredContentText(node) : '';
