@@ -15,6 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {describe, expect, test} from 'vitest';
 import {LanguageTransformer} from '../../ext/js/language/language-transformer.js';
 import {indonesianTransforms} from '../../ext/js/language/id/indonesian-transforms.js';
 import {testLanguageTransformer} from '../fixtures/language-transformer-test.js';
@@ -35,7 +36,7 @@ const tests = [
             // men- : strips before c, d, j, and restores root-initial t
             {term: 'dengar', source: 'mendengar', rule: null, reasons: ['men-']},
             {term: 'tulis', source: 'menulis', rule: null, reasons: ['men-']},
-            // meng- : the k-hasanat serap variant cases
+            // meng- : the before vowels, g, h, and restores root-initial k
             {term: 'ambil', source: 'mengambil', rule: null, reasons: ['meng-']},
             {term: 'gambar', source: 'menggambar', rule: null, reasons: ['meng-']},
             {term: 'hitung', source: 'menghitung', rule: null, reasons: ['meng-']},
@@ -118,11 +119,88 @@ const tests = [
         ],
     },
     {
+        category: 'sound changes',
+        valid: true,
+        tests: [
+            {term: 'renang', source: 'berenang', rule: null, reasons: ['be-']},
+            {term: 'kerja', source: 'bekerja', rule: null, reasons: ['be-']},
+            {term: 'kerja', source: 'pekerjaan', rule: null, reasons: ['pe-', '-an']},
+            {term: 'rasa', source: 'terasa', rule: null, reasons: ['te-']},
+            {term: 'rendah', source: 'terendah', rule: null, reasons: ['te-']},
+            {term: 'percaya', source: 'tepercaya', rule: null, reasons: ['te-']},
+            {term: 'cermin', source: 'tecermin', rule: null, reasons: ['te-']},
+            {term: 'anjur', source: 'telanjur', rule: null, reasons: ['tel-']},
+            {term: 'kukuh', source: 'bersikukuh', rule: null, reasons: ['bersi-']},
+            {term: 'cat', source: 'mengecat', rule: null, reasons: ['menge-']},
+            {term: 'bor', source: 'pengeboran', rule: null, reasons: ['penge-', '-an']},
+            {term: 'traktir', source: 'mentraktir', rule: null, reasons: ['men-']},
+            {term: 'proses', source: 'memproses', rule: null, reasons: ['mem-']},
+            {term: 'kritik', source: 'mengkritik', rule: null, reasons: ['meng-']},
+            {term: 'pelajar', source: 'mempelajari', rule: null, reasons: ['-i', 'mem-']},
+            {term: 'prakarsa', source: 'pemrakarsa', rule: null, reasons: ['pem-']},
+        ],
+    },
+    {
+        category: 'ku- and kau- agents',
+        valid: true,
+        tests: [
+            {term: 'baca', source: 'kubaca', rule: null, reasons: ['ku-']},
+            {term: 'baca', source: 'kaubaca', rule: null, reasons: ['kau-']},
+            {term: 'serah', source: 'kuserahkan', rule: null, reasons: ['-kan', 'ku-']},
+        ],
+    },
+    {
+        category: 'hyphenated affixes',
+        valid: true,
+        tests: [
+            {term: 'Indonesia', source: 'se-Indonesia', rule: null, reasons: ['se-']},
+            {term: 'PHK', source: 'di-PHK', rule: null, reasons: ['di-']},
+            {term: 'KTP', source: 'KTP-nya', rule: null, reasons: ['-nya']},
+            {term: '1990', source: '1990-an', rule: null, reasons: ['-an']},
+            {term: 'rahmat', source: 'rahmat-nya', rule: null, reasons: ['-nya']},
+        ],
+    },
+    {
+        category: 'negation and saling in nominalizations',
+        valid: true,
+        tests: [
+            {term: 'adil', source: 'ketakadilan', rule: null, reasons: ['ke-', '-an', 'tak-']},
+            {term: 'paham', source: 'kesalingpahaman', rule: null, reasons: ['saling-', 'ke-', '-an']},
+        ],
+    },
+    {
+        category: 'reduplication with affixes',
+        valid: true,
+        tests: [
+            {term: 'tari', source: 'menari-nari', rule: null, reasons: ['men-', 'nasal reduplication']},
+            {term: 'pukul', source: 'memukul-mukul', rule: null, reasons: ['mem-', 'nasal reduplication']},
+            {term: 'kejar', source: 'mengejar-ngejar', rule: null, reasons: ['meng-', 'nasal reduplication']},
+            {term: 'takut', source: 'menakut-nakuti', rule: null, reasons: ['men-', 'nasal reduplication', '-i']},
+            {term: 'merah', source: 'kemerah-merahan', rule: null, reasons: ['reduplication', 'ke-', '-an']},
+            {term: 'buku', source: 'buku2', rule: null, reasons: ['reduplication']},
+            {term: 'tolong', source: 'tolong-menolong', rule: null, reasons: ['reciprocal reduplication']},
+            {term: 'balas', source: 'balas-membalas', rule: null, reasons: ['reciprocal reduplication']},
+            {term: 'kirim', source: 'kirim-mengirim', rule: null, reasons: ['reciprocal reduplication']},
+            {term: 'adik', source: 'adik-beradik', rule: null, reasons: ['reciprocal reduplication']},
+            {term: 'daun', source: 'dedaunan', rule: null, reasons: ['-an', 'partial reduplication']},
+            {term: 'pohon', source: 'pepohonan', rule: null, reasons: ['-an', 'partial reduplication']},
+        ],
+    },
+    {
+        category: 'implausible stems',
+        valid: false,
+        tests: [
+            {term: 'ulis', source: 'menulis', rule: null, reasons: null},
+            {term: 'emukul', source: 'memukul', rule: null, reasons: null},
+            {term: 'anda', source: 'belanda', rule: null, reasons: null},
+            {term: 'lajar', source: 'belajar', rule: null, reasons: null},
+            {term: 'h', source: 'bersih', rule: null, reasons: null},
+        ],
+    },
+    {
         category: 'invalid',
         valid: false,
         tests: [
-            // Paired-word reduplication cannot be reduced to a single word (it is its own dictionary entry).
-            {term: 'adik', source: 'adik-beradik', rule: null, reasons: null},
             // Kata ulang berubah bunyi (changed-sound repetition) has no general rule.
             {term: 'balik', source: 'bolak-balik', rule: null, reasons: null},
         ],
@@ -132,3 +210,16 @@ const tests = [
 const languageTransformer = new LanguageTransformer();
 languageTransformer.addDescriptor(indonesianTransforms);
 testLanguageTransformer(languageTransformer, tests);
+
+describe('repetitive text', () => {
+    // Without a limit, the number of ways to split these grows exponentially with their length.
+    test.each([
+        `${'me'.repeat(14)}i`,
+        `${'me'.repeat(500)}i`,
+        'memememe-'.repeat(20),
+        'an'.repeat(500),
+        `${'ke'.repeat(5)}a${'an'.repeat(5)}`,
+    ])('transforms of %.30s stay bounded', (text) => {
+        expect(languageTransformer.transform(text).length).toBeLessThan(10000);
+    });
+});

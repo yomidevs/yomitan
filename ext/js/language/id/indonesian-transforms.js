@@ -15,11 +15,102 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-// Indonesian (Bahasa Indonesia) is analytic-derivational: affixes are stripped
-// without part-of-speech conditions so that deinflection works with any
-// dictionary, regardless of how its entries are tagged.
+// Indonesian (Bahasa Indonesia) morphology is almost entirely affixation and reduplication.
+//
+// Rules carry no part-of-speech conditions, so that deinflection works with any dictionary regardless
+// of how its entries are tagged. Because conditions therefore cannot limit how rules chain, the rules
+// are constrained by the shape of the word instead:
+// - Prefix allomorphs only apply before the letters they can occur with (e.g. mem- before b, f, p, v).
+// - What remains after stripping an affix must still look like a word (see STEM).
+// - Text made of long runs of affix-like syllables is left alone (see MAX_AFFIX_RUN).
 
-import {prefixInflection, suffixInflection} from '../language-transforms.js';
+const VOWELS = 'aiueo';
+const CONSONANTS = 'bcdfghjklmnpqrstvwxyz';
+const ANY_LETTER = 'a-zA-Z';
+
+/** Lookahead for a plausible stem: at least two characters, with a vowel among them. */
+const STEM = `(?=..)(?=.*[${VOWELS}${VOWELS.toUpperCase()}])`;
+
+/**
+ * Longest run of consecutive affix-like syllables that is still analyzed. Real words stay below this,
+ * while repetitive text such as "mememememe" would otherwise be split in exponentially many ways.
+ */
+const MAX_AFFIX_RUN = 5;
+const AFFIX_RUN_START = `(?:-?(?:tidak|me(?:ng?|ny|m)?|pe(?:ng?|ny|[mrl])?|be[rl]?|te[rl]?|di|ke|se|kau|ku)){${MAX_AFFIX_RUN + 1}}`;
+const AFFIX_RUN_END = `(?:-?(?:kan|an|i|nya|ku|mu|lah|kah|pun|wan|wati)){${MAX_AFFIX_RUN + 1}}`;
+
+/**
+ * @param {string} prefix
+ * @param {string} restored Root-initial letter that was dropped when the prefix was attached.
+ * @param {string} following Regular expression for what has to come after the prefix.
+ * @returns {import('language-transformer').Rule}
+ */
+function prefixRule(prefix, restored, following) {
+    const regex = new RegExp(`^(?!${AFFIX_RUN_START})${prefix}(?=${following})${STEM}`);
+    return {
+        type: 'prefix',
+        isInflected: regex,
+        deinflect: (text) => text.replace(regex, restored),
+        conditionsIn: [],
+        conditionsOut: [],
+    };
+}
+
+/**
+ * Prefixes are joined with a hyphen before capital letters and abbreviations (e.g. se-Indonesia, di-PHK).
+ * @param {string} prefix
+ * @returns {import('language-transformer').Rule}
+ */
+function hyphenatedPrefixRule(prefix) {
+    const regex = new RegExp(`^${prefix}-(?=[${ANY_LETTER}]{2})`);
+    return {
+        type: 'prefix',
+        isInflected: regex,
+        deinflect: (text) => text.replace(regex, ''),
+        conditionsIn: [],
+        conditionsOut: [],
+    };
+}
+
+/**
+ * @param {string} suffix
+ * @returns {import('language-transformer').Rule}
+ */
+function suffixRule(suffix) {
+    const regex = new RegExp(`^(?!.*${AFFIX_RUN_END}$)(.+[${ANY_LETTER}2])${suffix}$`);
+    return patternRule(regex, '$1');
+}
+
+/**
+ * Suffixes are joined with a hyphen after abbreviations and numbers (e.g. KTP-nya, 1990-an).
+ * @param {string} suffix
+ * @returns {import('language-transformer').Rule}
+ */
+function hyphenatedSuffixRule(suffix) {
+    return patternRule(new RegExp(`^(.*[${ANY_LETTER}0-9]{2})-${suffix}$`), '$1');
+}
+
+/**
+ * @param {RegExp} regex
+ * @param {string} replacement
+ * @returns {import('language-transformer').Rule}
+ */
+function patternRule(regex, replacement) {
+    return {
+        type: 'other',
+        isInflected: regex,
+        deinflect: (text) => text.replace(regex, replacement),
+        conditionsIn: [],
+        conditionsOut: [],
+    };
+}
+
+const anyLetter = `[${ANY_LETTER}]`;
+const vowel = `[${VOWELS}]`;
+/** One-syllable roots take menge- and penge- (e.g. mengecat, pengeboran). */
+const oneSyllable = `[${CONSONANTS}]+${vowel}[${CONSONANTS}]+(?:(?:kan|an|i)?(?:nya|ku|mu)?(?:lah|kah|pun)?)$`;
+/** ber- and ter- lose their r before r, and before a first syllable that ends in -er (e.g. berenang, bekerja, tepercaya). */
+const droppedR = `r|[${CONSONANTS}]er`;
 
 /** @type {import('language-transformer').LanguageTransformDescriptor} */
 export const indonesianTransforms = {
@@ -28,238 +119,344 @@ export const indonesianTransforms = {
     transforms: {
         'me-': {
             name: 'me-',
-            description: 'active verb prefix me-',
+            description: 'active verb prefix meN- before l/m/n/r/w/y',
             rules: [
-                prefixInflection('me', '', [], []),
+                prefixRule('me', '', '[lmnrwy]'),
+                hyphenatedPrefixRule('me'),
             ],
         },
         'mem-': {
             name: 'mem-',
-            description: 'active verb prefix meN- before b/f/v, with p-restoration',
+            description: 'active verb prefix meN- before b/f/p/v, with p-restoration',
             rules: [
-                prefixInflection('mem', '', [], []),
-                prefixInflection('mem', 'p', [], []),
+                prefixRule('mem', '', '[bfpv]'),
+                prefixRule('mem', 'p', `${vowel}|r`),
+                hyphenatedPrefixRule('mem'),
             ],
         },
         'men-': {
             name: 'men-',
-            description: 'active verb prefix meN- before c/d/j, with t-restoration',
+            description: 'active verb prefix meN- before c/d/j/s/t/z, with t-restoration',
             rules: [
-                prefixInflection('men', '', [], []),
-                prefixInflection('men', 't', [], []),
+                prefixRule('men', '', '[cdjstz]'),
+                prefixRule('men', 't', `${vowel}|r`),
+                hyphenatedPrefixRule('men'),
             ],
         },
         'meng-': {
             name: 'meng-',
-            description: 'active verb prefix meN- before vowels/g/h, with k-restoration',
+            description: 'active verb prefix meN- before vowels/g/h/k/q, with k-restoration',
             rules: [
-                prefixInflection('meng', '', [], []),
-                prefixInflection('meng', 'k', [], []),
+                prefixRule('meng', '', `${vowel}|[ghkq]`),
+                prefixRule('meng', 'k', vowel),
+                hyphenatedPrefixRule('meng'),
             ],
         },
         'meny-': {
             name: 'meny-',
             description: 'active verb prefix meN- before s, with s-restoration',
             rules: [
-                prefixInflection('meny', 's', [], []),
+                prefixRule('meny', 's', vowel),
+            ],
+        },
+        'menge-': {
+            name: 'menge-',
+            description: 'active verb prefix meN- before one-syllable roots',
+            rules: [
+                prefixRule('menge', '', oneSyllable),
+                hyphenatedPrefixRule('menge'),
             ],
         },
         'ber-': {
             name: 'ber-',
-            description: 'mutual/stative verb prefix ber-',
+            description: 'stative/reciprocal/possessive verb prefix ber-',
             rules: [
-                prefixInflection('ber', '', [], []),
+                prefixRule('ber', '', '[^r\\W]'),
+                hyphenatedPrefixRule('ber'),
+            ],
+        },
+        'be-': {
+            name: 'be-',
+            description: 'allomorph of ber- before r and -er- (e.g. berenang, bekerja)',
+            rules: [
+                prefixRule('be', '', droppedR),
+            ],
+        },
+        'bersi-': {
+            name: 'bersi-',
+            description: 'reciprocal/intensive verb prefix bersi- (e.g. bersitegang)',
+            rules: [
+                prefixRule('bersi', '', `[${CONSONANTS}]`),
             ],
         },
         'bel-': {
             name: 'bel-',
             description: 'allomorph of ber- (e.g. belajar)',
             rules: [
-                prefixInflection('bel', '', [], []),
+                prefixRule('bel', '', 'ajar|unjur'),
             ],
         },
         'pel-': {
             name: 'pel-',
             description: 'allomorph of per- (e.g. pelajar)',
             rules: [
-                prefixInflection('pel', '', [], []),
+                prefixRule('pel', '', 'ajar|bagai'),
             ],
         },
         'ter-': {
             name: 'ter-',
-            description: 'accidental/involuntary verb prefix ter-',
+            description: 'accidental/resultative/superlative prefix ter-',
             rules: [
-                prefixInflection('ter', '', [], []),
+                prefixRule('ter', '', '[^r\\W]'),
+                hyphenatedPrefixRule('ter'),
+            ],
+        },
+        'te-': {
+            name: 'te-',
+            description: 'allomorph of ter- before r and -er- (e.g. terasa, tepercaya)',
+            rules: [
+                prefixRule('te', '', droppedR),
+            ],
+        },
+        'tel-': {
+            name: 'tel-',
+            description: 'allomorph of ter- (e.g. telanjur)',
+            rules: [
+                prefixRule('tel', '', 'anjur|antar'),
             ],
         },
         'di-': {
             name: 'di-',
             description: 'passive verb prefix di-',
             rules: [
-                prefixInflection('di', '', [], []),
+                prefixRule('di', '', anyLetter),
+                hyphenatedPrefixRule('di'),
+            ],
+        },
+        'ku-': {
+            name: 'ku-',
+            description: 'first person agent prefix ku- (e.g. kubaca)',
+            rules: [
+                prefixRule('ku', '', `${anyLetter}{3}`),
+            ],
+        },
+        'kau-': {
+            name: 'kau-',
+            description: 'second person agent prefix kau- (e.g. kaubaca)',
+            rules: [
+                prefixRule('kau', '', `${anyLetter}{3}`),
             ],
         },
         'ke-': {
             name: 'ke-',
-            description: 'ke- prefix (kah particles, ke-...-an circumfix)',
+            description: 'ordinal/collective prefix ke-, and first half of ke-...-an',
             rules: [
-                prefixInflection('ke', '', [], []),
+                prefixRule('ke', '', anyLetter),
+                hyphenatedPrefixRule('ke'),
             ],
         },
         'pe-': {
             name: 'pe-',
             description: 'agent noun prefix pe-',
             rules: [
-                prefixInflection('pe', '', [], []),
+                prefixRule('pe', '', anyLetter),
             ],
         },
         'pem-': {
             name: 'pem-',
-            description: 'agent noun prefix peN- before b/f/v, with p-restoration',
+            description: 'agent noun prefix peN- before b/f/p/v, with p-restoration',
             rules: [
-                prefixInflection('pem', '', [], []),
-                prefixInflection('pem', 'p', [], []),
+                prefixRule('pem', '', '[bfpv]'),
+                prefixRule('pem', 'p', `${vowel}|[lr]`),
+                hyphenatedPrefixRule('pem'),
             ],
         },
         'pen-': {
             name: 'pen-',
-            description: 'agent noun prefix peN- before c/d/j, with t-restoration',
+            description: 'agent noun prefix peN- before c/d/j/s/t/z, with t-restoration',
             rules: [
-                prefixInflection('pen', '', [], []),
-                prefixInflection('pen', 't', [], []),
+                prefixRule('pen', '', '[cdjstz]'),
+                prefixRule('pen', 't', `${vowel}|r`),
+                hyphenatedPrefixRule('pen'),
             ],
         },
         'peng-': {
             name: 'peng-',
-            description: 'agent noun prefix peN- (with k-restoration)',
+            description: 'agent noun prefix peN- before vowels/g/h/k/q, with k-restoration',
             rules: [
-                prefixInflection('peng', '', [], []),
-                prefixInflection('peng', 'k', [], []),
+                prefixRule('peng', '', `${vowel}|[ghklqr]`),
+                prefixRule('peng', 'k', vowel),
+                hyphenatedPrefixRule('peng'),
             ],
         },
         'peny-': {
             name: 'peny-',
             description: 'agent noun prefix peN- before s, with s-restoration',
             rules: [
-                prefixInflection('peny', 's', [], []),
+                prefixRule('peny', 's', vowel),
+            ],
+        },
+        'penge-': {
+            name: 'penge-',
+            description: 'agent noun prefix peN- before one-syllable roots',
+            rules: [
+                prefixRule('penge', '', oneSyllable),
+                hyphenatedPrefixRule('penge'),
             ],
         },
         'per-': {
             name: 'per-',
-            description: 'per- prefix',
+            description: 'causative/nominal prefix per-',
             rules: [
-                prefixInflection('per', '', [], []),
+                prefixRule('per', '', '[^r\\W]'),
+                hyphenatedPrefixRule('per'),
             ],
         },
         'se-': {
             name: 'se-',
-            description: 'one/same prefix se-',
+            description: 'one/same/entire prefix se-',
             rules: [
-                prefixInflection('se', '', [], []),
+                prefixRule('se', '', anyLetter),
+                hyphenatedPrefixRule('se'),
             ],
         },
         'tidak-': {
             name: 'tidak-',
-            description: 'negation prefix tidak-',
+            description: 'negation tidak inside ke-...-an (e.g. ketidaktahuan)',
             rules: [
-                prefixInflection('tidak', '', [], []),
+                prefixRule('tidak', '', anyLetter),
+            ],
+        },
+        'tak-': {
+            name: 'tak-',
+            description: 'negation tak inside ke-...-an (e.g. ketakadilan)',
+            rules: [
+                patternRule(/^ketak(?=.{3,}an$)/, 'ke'),
+            ],
+        },
+        'saling-': {
+            name: 'saling-',
+            description: 'reciprocal saling inside ke-...-an (e.g. kesalingpahaman)',
+            rules: [
+                prefixRule('saling', '', `${anyLetter}{3}`),
             ],
         },
         '-kan': {
             name: '-kan',
-            description: 'suffix -kan',
+            description: 'causative/benefactive verb suffix -kan',
             rules: [
-                suffixInflection('kan', '', [], []),
+                suffixRule('kan'),
+                hyphenatedSuffixRule('kan'),
             ],
         },
         '-an': {
             name: '-an',
-            description: 'suffix -an',
+            description: 'noun suffix -an',
             rules: [
-                suffixInflection('an', '', [], []),
+                suffixRule('an'),
+                hyphenatedSuffixRule('an'),
             ],
         },
         '-i': {
             name: '-i',
-            description: 'suffix -i',
+            description: 'locative/repetitive verb suffix -i',
             rules: [
-                suffixInflection('i', '', [], []),
+                suffixRule('i'),
             ],
         },
         '-nya': {
             name: '-nya',
-            description: 'attached particle -nya',
+            description: 'third person/definite suffix -nya',
             rules: [
-                suffixInflection('nya', '', [], []),
+                suffixRule('nya'),
+                hyphenatedSuffixRule('nya'),
             ],
         },
         '-ku': {
             name: '-ku',
             description: 'first person possessive suffix -ku',
             rules: [
-                suffixInflection('ku', '', [], []),
+                suffixRule('ku'),
+                hyphenatedSuffixRule('ku'),
             ],
         },
         '-mu': {
             name: '-mu',
             description: 'second person possessive suffix -mu',
             rules: [
-                suffixInflection('mu', '', [], []),
+                suffixRule('mu'),
+                hyphenatedSuffixRule('mu'),
             ],
         },
         '-lah': {
             name: '-lah',
             description: 'emphatic particle -lah',
             rules: [
-                suffixInflection('lah', '', [], []),
+                suffixRule('lah'),
+                hyphenatedSuffixRule('lah'),
             ],
         },
         '-kah': {
             name: '-kah',
             description: 'interrogative particle -kah',
             rules: [
-                suffixInflection('kah', '', [], []),
+                suffixRule('kah'),
+                hyphenatedSuffixRule('kah'),
             ],
         },
         '-pun': {
             name: '-pun',
             description: 'also/even particle -pun',
             rules: [
-                suffixInflection('pun', '', [], []),
+                suffixRule('pun'),
+                hyphenatedSuffixRule('pun'),
             ],
         },
         '-wan': {
             name: '-wan',
-            description: 'male occupation suffix -wan',
+            description: 'person noun suffix -wan',
             rules: [
-                suffixInflection('wan', '', [], []),
+                suffixRule('wan'),
             ],
         },
         '-wati': {
             name: '-wati',
-            description: 'female occupation suffix -wati',
+            description: 'female person noun suffix -wati',
             rules: [
-                suffixInflection('wati', '', [], []),
+                suffixRule('wati'),
             ],
         },
         'reduplication': {
             name: 'reduplication',
             description: 'repeated word (e.g. buku-buku)',
             rules: [
-                {
-                    type: 'other',
-                    isInflected: /^(.+)-\1$/,
-                    deinflect: (/** @type {string} */ text) => /** @type {string} */ (/^(.+)-\1$/.exec(text)?.[1]),
-                    conditionsIn: [],
-                    conditionsOut: [],
-                },
-                {
-                    type: 'other',
-                    isInflected: /^(.+)\1$/,
-                    deinflect: (/** @type {string} */ text) => /** @type {string} */ (/^(.+)\1$/.exec(text)?.[1]),
-                    conditionsIn: [],
-                    conditionsOut: [],
-                },
+                // buku-buku
+                patternRule(/^(.{2,})-\1$/, '$1'),
+                // Without a hyphen, e.g. bukubuku
+                patternRule(/^(.{4,})\1$/, '$1'),
+                // Informal shorthand, e.g. buku2
+                patternRule(/^([a-zA-Z]{3,})2$/, '$1'),
+            ],
+        },
+        'nasal reduplication': {
+            name: 'nasal reduplication',
+            description: 'repeated stem that keeps the sound change of meN-/peN- (e.g. menari-nari)',
+            rules: [
+                patternRule(/^([mp]e([mn].+))-\2$/, '$1'),
+            ],
+        },
+        'reciprocal reduplication': {
+            name: 'reciprocal reduplication',
+            description: 'repeated word with a prefix on the second half (e.g. tolong-menolong)',
+            rules: [
+                patternRule(/^([kpst]?(.{2,}))-(?:me(?:m|ng?|ny)?|ber?)\2(?:kan|an|i)?$/, '$1'),
+            ],
+        },
+        'partial reduplication': {
+            name: 'partial reduplication',
+            description: 'repeated first consonant with -an (e.g. dedaunan)',
+            rules: [
+                patternRule(/^([bcdghjklprstw])e(?=\1[aiueo].+an$)/, ''),
             ],
         },
     },
