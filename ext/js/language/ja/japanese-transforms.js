@@ -30,10 +30,24 @@ const specialHonorificMasuVerbs = ['いらっしゃる', 'ござる', 'なさる
 // Stems of common ない expressions. A bare は, が, or に is not included, because the negative rules
 // would turn e.g. 歌はない into 歌う, 次がない into 次ぐ, and にない into にる.
 const naiExpressionStems = [
-    'も', 'では', 'じゃ', 'ことは',
-    '仕方', 'しかた', '仕方が', 'しかたが', 'しょうが',
-    '申し訳', '申しわけ', 'もうしわけ', '申し分',
-    '違い', 'ちがい', '相違', '問題', '関係',
+    'も',
+    'では',
+    'じゃ',
+    'ことは',
+    '仕方',
+    'しかた',
+    '仕方が',
+    'しかたが',
+    'しょうが',
+    '申し訳',
+    '申しわけ',
+    'もうしわけ',
+    '申し分',
+    '違い',
+    'ちがい',
+    '相違',
+    '問題',
+    '関係',
 ];
 const fuVerbTeConjugations = [
     ['のたまう', 'のたもう'],
