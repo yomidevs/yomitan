@@ -1644,6 +1644,8 @@ const tests = [
         valid: false,
         tests: [
             {term: '食べる', source: '食べて', rule: null, reasons: ['-て', '-いる', 'continuative']},
+            {term: '食べる', source: '食べてよ', rule: null, reasons: ['-て', '-いる', 'imperative']},
+            {term: '読む', source: '読んでよ', rule: null, reasons: ['-て', '-いる', 'imperative']},
             {term: 'なる', source: 'なりません', rule: null, reasons: ['-ます', 'potential', '-ん']},
             {term: '食べる', source: '食べさせられる', rule: null, reasons: ['short causative', 'potential', 'potential or passive']},
             {term: '食べる', source: '食べまさない', rule: null, reasons: ['-ます', 'negative']},
