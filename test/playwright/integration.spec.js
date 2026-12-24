@@ -28,6 +28,19 @@ import {
     writeToClipboardFromPage,
 } from './playwright-util.js';
 
+test('search buttons stay aligned when font size changes', async ({page, extensionId}) => {
+    await page.goto(`chrome-extension://${extensionId}/search.html`);
+    // The page applies the font size from the options while it loads.
+    await expect(page.locator('html[data-loaded=true]')).toBeAttached();
+    await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
+
+    const [textbox, ...buttons] = await page.locator('#search-textbox, #clear-button, #search-button').evaluateAll((elements) => elements.map((element) => {
+        const {top, height} = element.getBoundingClientRect();
+        return {top, height};
+    }));
+    expect(buttons).toEqual([textbox, textbox]);
+});
+
 test.beforeEach(async ({context}) => {
     // Wait for the on-install welcome.html tab to load, which becomes the foreground tab
     const welcome = await context.waitForEvent('page');
