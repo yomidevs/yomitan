@@ -1039,7 +1039,7 @@ export const japaneseTransforms = {
             ],
             rules: [
                 suffixInflection('ろ', 'る', [], ['v1']),
-                suffixInflection('よ', 'る', [], ['v1']),
+                suffixInflection('よ', 'る', [], ['v1d']),
                 suffixInflection('え', 'う', [], ['v5']),
                 suffixInflection('へ', 'う', [], ['v5']),
                 suffixInflection('け', 'く', [], ['v5']),
