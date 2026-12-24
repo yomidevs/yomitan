@@ -737,7 +737,7 @@ function getInflectedStemReading(term, reading, source) {
     const irregular = irregularStemReadings.find((item) => item.term.test(term) && reading.endsWith(item.reading));
     if (typeof irregular === 'undefined') { return reading; }
 
-    const suffix = source.substring(kanjiIndex + 1);
+    const suffix = convertKatakanaToHiragana(source.substring(kanjiIndex + 1));
     const match = irregular.stems.find(([pattern]) => pattern.test(suffix));
     if (typeof match === 'undefined') { return reading; }
 

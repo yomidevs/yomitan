@@ -942,6 +942,48 @@ describe('Japanese utility functions', () => {
                 ],
             ],
             [
+                ['来る', 'くる', '来ル'],
+                [
+                    {text: '来', reading: 'く'},
+                    {text: 'ル', reading: 'る'},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来ナイ'],
+                [
+                    {text: '来', reading: 'こ'},
+                    {text: 'ナイ', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来タ'],
+                [
+                    {text: '来', reading: 'き'},
+                    {text: 'タ', reading: ''},
+                ],
+            ],
+            [
+                ['良い', 'いい', '良イ'],
+                [
+                    {text: '良', reading: 'い'},
+                    {text: 'イ', reading: 'い'},
+                ],
+            ],
+            [
+                ['良い', 'いい', '良カッタ'],
+                [
+                    {text: '良', reading: 'よ'},
+                    {text: 'カッタ', reading: ''},
+                ],
+            ],
+            [
+                ['行く', 'ゆく', '行ッタ'],
+                [
+                    {text: '行', reading: 'い'},
+                    {text: 'ッタ', reading: ''},
+                ],
+            ],
+            [
                 ['出来る', 'できる', '出来た'],
                 [
                     {text: '出来', reading: 'でき'},
