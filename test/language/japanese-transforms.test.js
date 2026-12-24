@@ -901,6 +901,38 @@ const tests = [
         ],
     },
     {
+        category: 'polite form of ない expressions',
+        valid: true,
+        tests: [
+            {term: '身も蓋もない', source: '身も蓋もありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: '仕方がない', source: '仕方がありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: '仕方がない', source: '仕方がありませんでした', rule: 'adj-i', reasons: ['-ます', '-た']},
+            {term: 'ではない', source: 'ではありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: 'じゃない', source: 'じゃありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: 'ことはない', source: 'ことはありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: '仕方ない', source: '仕方ありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: 'しかたない', source: 'しかたありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: '申し訳ない', source: '申し訳ありませんでした', rule: 'adj-i', reasons: ['-ます', '-た']},
+            {term: '間違いない', source: '間違いありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: '問題ない', source: '問題ありません', rule: 'adj-i', reasons: ['-ます']},
+            {term: '関係ない', source: '関係ありません', rule: 'adj-i', reasons: ['-ます']},
+        ],
+    },
+    {
+        category: 'polite form of ない expressions',
+        valid: false,
+        tests: [
+            // Affirmative, the opposite of 問題ない
+            {term: '問題ない', source: '問題あります', rule: null, reasons: null},
+            // Already deinflected to 愛しい, there should not be a second chain
+            {term: '愛しくない', source: '愛しくありません', rule: null, reasons: null},
+            // Should not reach unrelated verbs by way of にない, はない, and がない
+            {term: 'にる', source: 'にありません', rule: null, reasons: null},
+            {term: '歌う', source: '歌はありません', rule: null, reasons: null},
+            {term: '次ぐ', source: '次がありません', rule: null, reasons: null},
+        ],
+    },
+    {
         category: 'irregular verbs',
         valid: true,
         tests: [
