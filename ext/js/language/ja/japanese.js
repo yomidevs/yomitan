@@ -694,12 +694,73 @@ export function distributeFurigana(term, reading) {
 }
 
 /**
+ * Words where the reading of the last kanji changes with the inflection, unlike regular words where only the okurigana changes.
+ * The first pattern matching the hiragana text after the kanji determines its reading; if none match, the reading is unchanged.
+ * The endings correspond to the rules in japanese-transforms.js.
+ * If `ignoreEmphatics` is set, っ and ー are removed before matching, so patterns must not contain them.
+ * @type {{term: RegExp, reading: string, ignoreEmphatics: boolean, stems: [suffix: RegExp, stem: string][]}[]}
+ */
+const irregularStemReadings = [
+    {
+        // くる, きた, こない
+        term: /[来來]る$/,
+        reading: 'くる',
+        ignoreEmphatics: true,
+        stems: [
+            [/^(?:る|れば|りゃ|んな(?!き))/, 'く'],
+            [/^(?:$|[たてとちそ]|ま[すせし]|なさい|ながら|すぎ|過ぎ|つつ|や[がしせ]|さう|に(?!ゃ))/, 'き'],
+            [/^(?:な[いかがきくけげさすそ過気]|のう|にゃ|まい|やう|[ひへ]ん|[ねんずぬむざられさよい])/, 'こ'],
+        ],
+    },
+    {
+        // いい, よくない
+        term: /[良好善]い$/,
+        reading: 'いい',
+        ignoreEmphatics: true,
+        stems: [[/^(?:[くかけさしきげがう気]|そう|すぎ|過ぎ)/, 'よ']],
+    },
+    {
+        // ゆく, いった
+        term: /[行往逝]く$/,
+        reading: 'ゆく',
+        ignoreEmphatics: false,
+        stems: [[/^っ+[たてとち]/, 'い']],
+    },
+];
+
+/**
+ * Adjusts the reading of an irregular term so that its stem matches the inflected source text.
+ * @param {string} term
+ * @param {string} reading
+ * @param {string} source
+ * @returns {string}
+ */
+function getInflectedStemReading(term, reading, source) {
+    const kanjiIndex = term.length - 2;
+    if (source[kanjiIndex] !== term[kanjiIndex]) { return reading; }
+
+    const irregular = irregularStemReadings.find((item) => item.term.test(term) && reading.endsWith(item.reading));
+    if (typeof irregular === 'undefined') { return reading; }
+
+    // The dictionary match may have been made on a preprocessed version of the source, so normalize the suffix the same way
+    let suffix = convertHalfWidthKanaToFullWidth(source.substring(kanjiIndex + 1));
+    if (irregular.ignoreEmphatics) { suffix = suffix.replace(/[っッー]/g, ''); }
+    suffix = convertKatakanaToHiragana(suffix);
+    const match = irregular.stems.find(([pattern]) => pattern.test(suffix));
+    if (typeof match === 'undefined') { return reading; }
+
+    return `${reading.slice(0, -2)}${match[1]}${reading.slice(-1)}`;
+}
+
+/**
  * @param {string} term
  * @param {string} reading
  * @param {string} source
  * @returns {import('japanese-util').FuriganaSegment[]}
  */
 export function distributeFuriganaInflected(term, reading, source) {
+    reading = getInflectedStemReading(term, reading, source);
+
     const termNormalized = convertKatakanaToHiragana(term);
     const readingNormalized = convertKatakanaToHiragana(reading);
     const sourceNormalized = convertKatakanaToHiragana(source);
