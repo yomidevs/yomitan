@@ -1073,6 +1073,139 @@ describe('Japanese utility functions', () => {
                     {text: 'った', reading: ''},
                 ],
             ],
+            [
+                ['来る', 'くる', '来ﾙ'],
+                [
+                    {text: '来', reading: 'く'},
+                    {text: 'ﾙ', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来ーる'],
+                [
+                    {text: '来', reading: 'く'},
+                    {text: 'ーる', reading: ''},
+                ],
+            ],
+            [
+                ['良い', 'いい', '良ｲ'],
+                [
+                    {text: '良', reading: 'い'},
+                    {text: 'ｲ', reading: ''},
+                ],
+            ],
+            [
+                ['良い', 'いい', '良ーい'],
+                [
+                    {text: '良', reading: 'い'},
+                    {text: 'ーい', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来ﾀ'],
+                [
+                    {text: '来', reading: 'き'},
+                    {text: 'ﾀ', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来ﾅｲ'],
+                [
+                    {text: '来', reading: 'こ'},
+                    {text: 'ﾅｲ', reading: ''},
+                ],
+            ],
+            [
+                ['良い', 'いい', '良ｸﾅｲ'],
+                [
+                    {text: '良', reading: 'よ'},
+                    {text: 'ｸﾅｲ', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来ったぁ'],
+                [
+                    {text: '来', reading: 'き'},
+                    {text: 'ったぁ', reading: ''},
+                ],
+            ],
+            [
+                ['良い', 'いい', '良っくない'],
+                [
+                    {text: '良', reading: 'よ'},
+                    {text: 'っくない', reading: ''},
+                ],
+            ],
+            [
+                ['行く', 'ゆく', '行っった'],
+                [
+                    {text: '行', reading: 'い'},
+                    {text: 'っった', reading: ''},
+                ],
+            ],
+            [
+                ['行く', 'ゆく', '行っく'],
+                [
+                    {text: '行', reading: 'ゆ'},
+                    {text: 'っく', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来とく'],
+                [
+                    {text: '来', reading: 'き'},
+                    {text: 'とく', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来過ぎる'],
+                [
+                    {text: '来', reading: 'き'},
+                    {text: '過ぎる', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来さう'],
+                [
+                    {text: '来', reading: 'き'},
+                    {text: 'さう', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来ざる'],
+                [
+                    {text: '来', reading: 'こ'},
+                    {text: 'ざる', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来にゃ'],
+                [
+                    {text: '来', reading: 'こ'},
+                    {text: 'にゃ', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来まい'],
+                [
+                    {text: '来', reading: 'こ'},
+                    {text: 'まい', reading: ''},
+                ],
+            ],
+            [
+                ['来る', 'くる', '来ゑ'],
+                [
+                    {text: '来', reading: 'く'},
+                    {text: 'ゑ', reading: ''},
+                ],
+            ],
+            [
+                ['良い', 'いい', '良ゑ'],
+                [
+                    {text: '良', reading: 'い'},
+                    {text: 'ゑ', reading: ''},
+                ],
+            ],
         ];
 
         test.each(data)('%o -> %o', (input, expected) => {
