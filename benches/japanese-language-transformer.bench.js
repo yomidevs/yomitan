@@ -38,6 +38,7 @@ describe('japanese language transformer', () => {
             '愛しかった',
             '愛しくありません',
             '愛しくありませんでした',
+            '仕方がありません',
             '愛しき',
         ];
 
