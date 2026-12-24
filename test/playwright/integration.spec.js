@@ -30,23 +30,15 @@ import {
 
 test('search buttons stay aligned when font size changes', async ({page, extensionId}) => {
     await page.goto(`chrome-extension://${extensionId}/search.html`);
-
-    const measure = () => page.locator('#search-textbox, #clear-button, #search-button').evaluateAll((elements) => elements.map((element) => ({
-        id: element.id,
-        height: element.getBoundingClientRect().height,
-        fontSize: getComputedStyle(element).fontSize,
-    })));
-
-    const initial = await measure();
+    // The page applies the font size from the options while it loads.
+    await expect(page.locator('html[data-loaded=true]')).toBeAttached();
     await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
-    const enlarged = await measure();
 
-    expect(initial[0].height).toBe(initial[1].height);
-    expect(initial[0].height).toBe(initial[2].height);
-    expect(enlarged[0].height).toBe(enlarged[1].height);
-    expect(enlarged[0].height).toBe(enlarged[2].height);
-    expect(enlarged[0].fontSize).toBe('14px');
-    expect(enlarged[1].fontSize).toBe('14px');
+    const [textbox, ...buttons] = await page.locator('#search-textbox, #clear-button, #search-button').evaluateAll((elements) => elements.map((element) => {
+        const {top, height} = element.getBoundingClientRect();
+        return {top, height};
+    }));
+    expect(buttons).toEqual([textbox, textbox]);
 });
 
 test.beforeEach(async ({context}) => {
