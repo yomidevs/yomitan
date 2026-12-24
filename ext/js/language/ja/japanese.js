@@ -694,12 +694,65 @@ export function distributeFurigana(term, reading) {
 }
 
 /**
+ * Words where the reading of the last kanji changes with the inflection, unlike regular words where only the okurigana changes.
+ * The first pattern matching the text after the kanji determines its reading.
+ * @type {{term: RegExp, reading: string, stems: [suffix: RegExp, stem: string][]}[]}
+ */
+const irregularStemReadings = [
+    {
+        // くる, きた, こない
+        term: /[来來]る$/,
+        reading: 'くる',
+        stems: [
+            [/^(?:る|れば|りゃ|んな)/, 'く'],
+            [/^(?:な[いかきくけ]|ね[えぇー]|[ずぬられさよい]|ん|まい)/, 'こ'],
+            [/^/, 'き'],
+        ],
+    },
+    {
+        // いい, よくない
+        term: /[良好善]い$/,
+        reading: 'いい',
+        stems: [[/^[^い]/, 'よ']],
+    },
+    {
+        // ゆく, いった
+        term: /[行往逝]く$/,
+        reading: 'ゆく',
+        stems: [[/^っ/, 'い']],
+    },
+];
+
+/**
+ * Adjusts the reading of an irregular term so that its stem matches the inflected source text.
+ * @param {string} term
+ * @param {string} reading
+ * @param {string} source
+ * @returns {string}
+ */
+function getInflectedStemReading(term, reading, source) {
+    const kanjiIndex = term.length - 2;
+    if (source[kanjiIndex] !== term[kanjiIndex]) { return reading; }
+
+    const irregular = irregularStemReadings.find((item) => item.term.test(term) && reading.endsWith(item.reading));
+    if (typeof irregular === 'undefined') { return reading; }
+
+    const suffix = source.substring(kanjiIndex + 1);
+    const match = irregular.stems.find(([pattern]) => pattern.test(suffix));
+    if (typeof match === 'undefined') { return reading; }
+
+    return `${reading.slice(0, -2)}${match[1]}${reading.slice(-1)}`;
+}
+
+/**
  * @param {string} term
  * @param {string} reading
  * @param {string} source
  * @returns {import('japanese-util').FuriganaSegment[]}
  */
 export function distributeFuriganaInflected(term, reading, source) {
+    reading = getInflectedStemReading(term, reading, source);
+
     const termNormalized = convertKatakanaToHiragana(term);
     const readingNormalized = convertKatakanaToHiragana(reading);
     const sourceNormalized = convertKatakanaToHiragana(source);
