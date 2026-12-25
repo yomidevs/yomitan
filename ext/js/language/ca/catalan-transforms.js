@@ -63,10 +63,11 @@ const conditions = {
 /** @type {import('language-transformer').SuffixRule<Condition>} */
 const balearicFirstPersonAr = {
     type: 'suffix',
-    isInflected: /^(?!.*ar$).*[bcdfghjklmnpqrtvwxyzç]$/,
+    isInflected: /^.*[bcdfghjklmnpqrstvwxyzç]$/,
     deinflected: 'ar',
     deinflect: (text) => text + 'ar',
-    conditionsIn: ['v_ar'],
+    // Only try untyped input so restored infinitives cannot gain another -ar.
+    conditionsIn: [],
     conditionsOut: ['v_ar'],
 };
 
