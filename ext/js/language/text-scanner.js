@@ -132,6 +132,10 @@ export class TextScanner extends EventDispatcher {
         this._sentenceForwardQuoteMap = new Map();
         /** @type {import('text-scanner').SentenceBackwardQuoteMap} */
         this._sentenceBackwardQuoteMap = new Map();
+        /** @type {boolean} */
+        this._useScanResolution = false;
+        /** @type {Map<string, boolean>} */
+        this._wordScanResolutionCache = new Map();
         /** @type {import('text-scanner').InputConfig[]} */
         this._inputs = [];
 
@@ -322,7 +326,8 @@ export class TextScanner extends EventDispatcher {
             this._scanWithoutMousemove = scanWithoutMousemove;
         }
         if (typeof scanResolution === 'string') {
-            this._scanResolution = scanResolution;
+            this._useScanResolution = true;
+            this._wordScanResolutionCache.clear();
         }
         if (typeof sentenceParsingOptions === 'object' && sentenceParsingOptions !== null) {
             const {scanExtent, terminationCharacterMode, terminationCharacters} = sentenceParsingOptions;
@@ -473,6 +478,36 @@ export class TextScanner extends EventDispatcher {
     }
 
     /**
+     * @param {import('settings').OptionsContext} optionsContext
+     * @param {import('text-scanner').InputInfo} inputInfo
+     * @returns {Promise<boolean>}
+     */
+    async _isWordScanResolution(optionsContext, inputInfo) {
+        const {general: {language}, scanning: {scanResolution}} = await this._api.optionsGet(optionsContext);
+        const result = scanResolution === 'word' && !SCAN_RESOLUTION_EXCLUDED_LANGUAGES.has(language);
+        this._wordScanResolutionCache.set(inputInfo.modifierKeys.join(','), result);
+        return result;
+    }
+
+    /**
+     * @param {import('text-source').TextSource} textSource
+     * @param {import('text-scanner').InputInfo} inputInfo
+     * @param {boolean} expandStartOffset
+     * @returns {boolean}
+     */
+    _isRepeatedScan(textSource, inputInfo, expandStartOffset) {
+        if (this._textSourceCurrent === null) { return false; }
+        if (!expandStartOffset) { return this._textSourceCurrent.hasSameStart(textSource); }
+        const isWordScanResolution = this._wordScanResolutionCache.get(inputInfo.modifierKeys.join(','));
+        if (typeof isWordScanResolution === 'undefined') { return false; }
+        const clonedTextSource = textSource.clone();
+        if (isWordScanResolution) {
+            clonedTextSource.setStartOffset(this._scanLength, this._layoutAwareScan, true);
+        }
+        return this._textSourceCurrent.hasSameStart(clonedTextSource);
+    }
+
+    /**
      * @param {import('text-source').TextSource} textSource
      * @param {boolean} searchTerms
      * @param {boolean} searchKanji
@@ -504,13 +539,8 @@ export class TextScanner extends EventDispatcher {
                 null
             );
 
-            if (this._scanResolution === 'word' && !disallowExpandStartOffset &&
-            (this._language === null || !SCAN_RESOLUTION_EXCLUDED_LANGUAGES.has(this._language))) {
-                // Move the start offset to the beginning of the word
-                textSource.setStartOffset(this._scanLength, this._layoutAwareScan, true);
-            }
-
-            if (this._textSourceCurrent !== null && this._textSourceCurrent.hasSameStart(textSource)) {
+            const expandStartOffset = this._useScanResolution && !disallowExpandStartOffset;
+            if (this._isRepeatedScan(textSource, inputInfo, expandStartOffset)) {
                 return;
             }
 
@@ -518,6 +548,15 @@ export class TextScanner extends EventDispatcher {
             const getSearchContextResult = getSearchContextPromise instanceof Promise ? await getSearchContextPromise : getSearchContextPromise;
             const {detail} = getSearchContextResult;
             const optionsContext = this._createOptionsContextForInput(getSearchContextResult.optionsContext, inputInfo);
+
+            if (expandStartOffset && await this._isWordScanResolution(optionsContext, inputInfo)) {
+                // Move the start offset to the beginning of the word
+                textSource.setStartOffset(this._scanLength, this._layoutAwareScan, true);
+            }
+
+            if (this._textSourceCurrent !== null && this._textSourceCurrent.hasSameStart(textSource)) {
+                return;
+            }
 
             /** @type {?import('dictionary').DictionaryEntry[]} */
             let dictionaryEntries = null;
