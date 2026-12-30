@@ -650,6 +650,9 @@ export const spanishTransforms = {
                 wholeWordInflection('sabríamos', 'saber', ['v'], ['v']),
                 wholeWordInflection('sabríais', 'saber', ['v'], ['v']),
                 wholeWordInflection('sabrían', 'saber', ['v'], ['v']),
+                ...['habría', 'habrías', 'habríamos', 'habríais', 'habrían'].map((form) => wholeWordInflection(form, 'haber', ['v'], ['v'])),
+                ...['valdría', 'valdrías', 'valdríamos', 'valdríais', 'valdrían'].map((form) => wholeWordInflection(form, 'valer', ['v'], ['v'])),
+                ...['cabría', 'cabrías', 'cabríamos', 'cabríais', 'cabrían'].map((form) => wholeWordInflection(form, 'caber', ['v'], ['v'])),
             ],
         },
         'future': {
@@ -699,6 +702,12 @@ export const spanishTransforms = {
                 suffixInflection('vendremos', 'venir', ['v'], ['v']),
                 suffixInflection('vendréis', 'venir', ['v'], ['v']),
                 suffixInflection('vendrán', 'venir', ['v'], ['v']),
+                ...['podré', 'podrás', 'podrá', 'podremos', 'podréis', 'podrán'].map((form) => wholeWordInflection(form, 'poder', ['v'], ['v'])),
+                ...['querré', 'querrás', 'querrá', 'querremos', 'querréis', 'querrán'].map((form) => wholeWordInflection(form, 'querer', ['v'], ['v'])),
+                ...['sabré', 'sabrás', 'sabrá', 'sabremos', 'sabréis', 'sabrán'].map((form) => wholeWordInflection(form, 'saber', ['v'], ['v'])),
+                ...['habré', 'habrás', 'habrá', 'habremos', 'habréis', 'habrán'].map((form) => wholeWordInflection(form, 'haber', ['v'], ['v'])),
+                ...['valdré', 'valdrás', 'valdrá', 'valdremos', 'valdréis', 'valdrán'].map((form) => wholeWordInflection(form, 'valer', ['v'], ['v'])),
+                ...['cabré', 'cabrás', 'cabrá', 'cabremos', 'cabréis', 'cabrán'].map((form) => wholeWordInflection(form, 'caber', ['v'], ['v'])),
             ],
         },
         'present subjunctive': {

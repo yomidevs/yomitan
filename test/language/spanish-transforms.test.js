@@ -269,6 +269,11 @@ const tests = [
             {term: 'vivir', source: 'viviríamos', rule: 'v', reasons: ['conditional']},
             {term: 'vivir', source: 'viviríais', rule: 'v', reasons: ['conditional']},
             {term: 'vivir', source: 'vivirían', rule: 'v', reasons: ['conditional']},
+            // irregular stems
+            {term: 'haber', source: 'habría', rule: 'v', reasons: ['conditional']},
+            {term: 'haber', source: 'habrían', rule: 'v', reasons: ['conditional']},
+            {term: 'valer', source: 'valdría', rule: 'v', reasons: ['conditional']},
+            {term: 'caber', source: 'cabría', rule: 'v', reasons: ['conditional']},
         ],
     },
     {
@@ -293,6 +298,21 @@ const tests = [
             {term: 'vivir', source: 'viviremos', rule: 'v', reasons: ['future']},
             {term: 'vivir', source: 'viviréis', rule: 'v', reasons: ['future']},
             {term: 'vivir', source: 'vivirán', rule: 'v', reasons: ['future']},
+            // irregular stems
+            {term: 'poder', source: 'podré', rule: 'v', reasons: ['future']},
+            {term: 'poder', source: 'podrás', rule: 'v', reasons: ['future']},
+            {term: 'poder', source: 'podrá', rule: 'v', reasons: ['future']},
+            {term: 'poder', source: 'podremos', rule: 'v', reasons: ['future']},
+            {term: 'poder', source: 'podréis', rule: 'v', reasons: ['future']},
+            {term: 'poder', source: 'podrán', rule: 'v', reasons: ['future']},
+            {term: 'querer', source: 'querré', rule: 'v', reasons: ['future']},
+            {term: 'querer', source: 'querrán', rule: 'v', reasons: ['future']},
+            {term: 'saber', source: 'sabré', rule: 'v', reasons: ['future']},
+            {term: 'saber', source: 'sabremos', rule: 'v', reasons: ['future']},
+            {term: 'haber', source: 'habrá', rule: 'v', reasons: ['future']},
+            {term: 'haber', source: 'habrán', rule: 'v', reasons: ['future']},
+            {term: 'valer', source: 'valdrá', rule: 'v', reasons: ['future']},
+            {term: 'caber', source: 'cabrán', rule: 'v', reasons: ['future']},
         ],
     },
     {
