@@ -2191,6 +2191,10 @@ export class Translator {
             i = v2.maxOriginalTextLength - v1.maxOriginalTextLength;
             if (i !== 0) { return i; }
 
+            // Sort by exact match of the original text
+            i = (this._isExactMatch(v2.headwords) ? 1 : 0) - (this._isExactMatch(v1.headwords) ? 1 : 0);
+            if (i !== 0) { return i; }
+
             // Sort by length of the shortest text processing chain
             i = this._getShortestTextProcessingChainLength(v1.textProcessorRuleChainCandidates) - this._getShortestTextProcessingChainLength(v2.textProcessorRuleChainCandidates);
             if (i !== 0) { return i; }
@@ -2376,6 +2380,14 @@ export class Translator {
             }
             frequencyMap.clear();
         }
+    }
+
+    /**
+     * @param {import('dictionary').TermHeadword[]} headwords
+     * @returns {boolean}
+     */
+    _isExactMatch(headwords) {
+        return headwords.some(({sources}) => sources.some((source) => source.isPrimary && source.originalText === source.deinflectedText));
     }
 
     /**
