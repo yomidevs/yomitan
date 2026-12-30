@@ -2005,6 +2005,24 @@ code.anki-field-marker {
     align-items: flex-start;
 }
 
+.translation-text-replacement-group+.translation-text-replacement-group {
+    margin-top: 1em;
+    padding-top: 0.75em;
+    border-top: var(--thin-border-size) solid var(--separator-color);
+}
+.translation-text-replacement-group:only-child .translation-text-replacement-group-header {
+    display: none;
+}
+.translation-text-replacement-group-header {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5em;
+}
+.translation-text-replacement-group-title {
+    font-weight: bold;
+}
 .translation-text-replacement-entry {
     display: grid;
     grid-template-columns: auto auto 1fr auto;
