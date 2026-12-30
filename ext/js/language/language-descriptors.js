@@ -38,7 +38,7 @@ import {basqueTransforms} from './eu/basque-transforms.js';
 import {apostropheVariants} from './fr/french-text-preprocessors.js';
 import {frenchTransforms} from './fr/french-transforms.js';
 import {irishTransforms} from './ga/irish-transforms.js';
-import {convertLatinToGreek} from './grc/ancient-greek-processors.js';
+import {convertGraveToAcute, convertLatinToGreek} from './grc/ancient-greek-processors.js';
 import {ancientGreekTransforms} from './grc/ancient-greek-transforms.js';
 import {removeApostrophedWords} from './it/italian-processors.js';
 import {
@@ -275,6 +275,8 @@ const languageDescriptors = [
             ...capitalizationPreprocessors,
             removeAlphabeticDiacritics,
             convertLatinToGreek,
+            // Expand the original spelling before the accentless variants from both processors above.
+            convertGraveToAcute,
         },
         languageTransforms: ancientGreekTransforms,
     },

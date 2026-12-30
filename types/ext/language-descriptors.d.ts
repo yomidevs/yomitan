@@ -158,6 +158,7 @@ type AllTextProcessors = {
     };
     grc: {
         pre: CapitalizationPreprocessors & AlphabeticDiacriticsProcessor & {
+            convertGraveToAcute: TextProcessor;
             convertLatinToGreek: TextProcessor;
         };
     };

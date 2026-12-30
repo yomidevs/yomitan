@@ -16,6 +16,17 @@
  */
 
 /** @type {import('language').TextProcessor} */
+export const convertGraveToAcute = {
+    name: 'Convert grave accents to acute accents',
+    description: 'ἀγρὸς → ἀγρός, καὶ → καί',
+    process: (str) => {
+        const decomposed = str.normalize('NFD');
+        const acute = decomposed.replace(/(\p{Script=Greek}\p{M}*?)\u0300/gu, '$1\u0301');
+        return acute === decomposed ? [str] : [str, acute.normalize('NFC')];
+    },
+};
+
+/** @type {import('language').TextProcessor} */
 export const convertLatinToGreek = {
     name: 'Convert latin characters to greek',
     description: 'a → α, A → Α, b → β, B → Β, etc.',
