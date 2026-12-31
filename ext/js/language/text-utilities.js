@@ -28,7 +28,7 @@ import {isStringPartiallyChinese} from './zh/chinese.js';
 export function getLanguageFromText(text, language) {
     const partiallyJapanese = isStringPartiallyJapanese(text);
     const partiallyChinese = isStringPartiallyChinese(text);
-    if (!['zh', 'yue'].includes(language ?? '')) {
+    if (!['zh', 'yue', 'nan'].includes(language ?? '')) {
         if (partiallyJapanese) { return 'ja'; }
         if (partiallyChinese) { return 'zh'; }
     }
