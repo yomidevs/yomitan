@@ -208,8 +208,10 @@ function segmentizeFurigana(reading, readingNormalized, groups, groupsStart) {
         }
         return null;
     } else {
+        // Count code points, ignoring variation selectors
+        const minReadingLength = [...text.replaceAll(/\p{Variation_Selector}/gu, '')].length;
         let result = null;
-        for (let i = reading.length; i >= textLength; --i) {
+        for (let i = reading.length; i >= minReadingLength; --i) {
             const segments = segmentizeFurigana(
                 reading.substring(i),
                 readingNormalized.substring(i),
