@@ -101,4 +101,52 @@ describe('AnkiTemplateRenderer', () => {
             expect(result).toEqual(expectedResult);
         });
     });
+
+    test('formatGlossaryPlain separates glossary items with a single line break', ({expect, ankiTemplateRenderer}) => {
+        /** @type {import('dictionary').TermDictionaryEntry} */
+        const dictionaryEntry = {
+            type: 'term',
+            isPrimary: true,
+            textProcessorRuleChainCandidates: [],
+            inflectionRuleChainCandidates: [],
+            score: 0,
+            frequencyOrder: 0,
+            dictionaryIndex: 0,
+            dictionaryAlias: 'dictionaryAlias',
+            sourceTermExactMatchCount: 1,
+            matchPrimaryReading: false,
+            maxOriginalTextLength: 1,
+            headwords: [],
+            definitions: [{
+                index: 0,
+                headwordIndices: [0],
+                dictionary: 'dictionary',
+                dictionaryIndex: 0,
+                dictionaryAlias: 'dictionaryAlias',
+                id: 0,
+                score: 0,
+                frequencyOrder: 0,
+                sequences: [0],
+                isPrimary: true,
+                tags: [],
+                entries: [{
+                    type: 'structured-content',
+                    content: {
+                        tag: 'ul',
+                        data: {content: 'glossary'},
+                        content: [
+                            {tag: 'li', content: 'first'},
+                            {tag: 'li', content: 'second'},
+                        ],
+                    },
+                }],
+            }],
+            pronunciations: [],
+            frequencies: [],
+        };
+        const template = '{{#each definition.glossary}}{{{formatGlossaryPlain ../definition.dictionary .}}}{{/each}}';
+        const termData = {...data, commonData: {...data.commonData, dictionaryEntry}};
+        const {result} = ankiTemplateRenderer.templateRenderer.render(template, termData, 'ankiNote');
+        expect(result).toEqual('first<br>second');
+    });
 });
