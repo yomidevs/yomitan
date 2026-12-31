@@ -16,8 +16,25 @@
  */
 
 import {describe, expect, test} from 'vitest';
-import {latinToGreek} from '../../ext/js/language/grc/ancient-greek-processors.js';
+import {convertGraveToAcute, latinToGreek} from '../../ext/js/language/grc/ancient-greek-processors.js';
 
+
+describe('convertGraveToAcute', () => {
+    test.each([
+        ['ἀγρὸς', 'ἀγρός'],
+        ['Κυριακὴ', 'Κυριακή'],
+        ['καὶ', 'καί'],
+        ['ἢ', 'ἤ'],
+        ['ᾂ'.normalize('NFD'), 'ᾄ'],
+        ['καὶ τὴν', 'καί τήν'],
+    ])('keeps %s and adds %s', (input, expected) => {
+        expect(convertGraveToAcute.process(input)).toStrictEqual([input, expected]);
+    });
+
+    test.each(['ἀγρός', 'λυκος', 'τῆς', 'à'])('leaves %s unchanged', (input) => {
+        expect(convertGraveToAcute.process(input)).toStrictEqual([input]);
+    });
+});
 
 const testCases = [
     ['Zeus', 'Ζευς'],
