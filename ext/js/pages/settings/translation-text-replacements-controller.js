@@ -30,6 +30,10 @@ export class TranslationTextReplacementsController {
         this._entryContainer = querySelectorNotNull(document, '#translation-text-replacement-list');
         /** @type {TranslationTextReplacementsEntry[]} */
         this._entries = [];
+        /** @type {HTMLElement[]} */
+        this._groupNodes = [];
+        /** @type {EventListenerCollection} */
+        this._groupEventListeners = new EventListenerCollection();
     }
 
     /** */
@@ -45,50 +49,60 @@ export class TranslationTextReplacementsController {
 
     /** */
     async addGroup() {
+        await this.addEntry(0);
+    }
+
+    /**
+     * @param {number} groupIndex
+     */
+    async addEntry(groupIndex) {
         const options = await this._settingsController.getOptions();
         const {groups} = options.translation.textReplacements;
         const newEntry = this._createNewEntry();
         /** @type {import('settings-modifications').Modification} */
-        const target = (
-            (groups.length === 0) ?
-            {
+        let target;
+        if (groups.length === 0) {
+            target = {
                 action: 'splice',
                 path: 'translation.textReplacements.groups',
                 start: 0,
                 deleteCount: 0,
                 items: [[newEntry]],
-            } :
-            {
+            };
+        } else {
+            if (groupIndex < 0 || groupIndex >= groups.length) { return; }
+            target = {
                 action: 'splice',
-                path: 'translation.textReplacements.groups[0]',
-                start: groups[0].length,
+                path: `translation.textReplacements.groups[${groupIndex}]`,
+                start: groups[groupIndex].length,
                 deleteCount: 0,
                 items: [newEntry],
-            }
-        );
+            };
+        }
 
         await this._settingsController.modifyProfileSettings([target]);
         await this._updateOptions();
     }
 
     /**
+     * @param {number} groupIndex
      * @param {number} index
      * @returns {Promise<boolean>}
      */
-    async deleteGroup(index) {
+    async deleteEntry(groupIndex, index) {
         const options = await this._settingsController.getOptions();
         const {groups} = options.translation.textReplacements;
-        if (groups.length === 0) { return false; }
+        if (groupIndex < 0 || groupIndex >= groups.length) { return false; }
 
-        const group0 = groups[0];
-        if (index < 0 || index >= group0.length) { return false; }
+        const group = groups[groupIndex];
+        if (index < 0 || index >= group.length) { return false; }
 
         /** @type {import('settings-modifications').Modification} */
         const target = (
-            (group0.length > 1) ?
+            (group.length > 1) ?
             {
                 action: 'splice',
-                path: 'translation.textReplacements.groups[0]',
+                path: `translation.textReplacements.groups[${groupIndex}]`,
                 start: index,
                 deleteCount: 1,
                 items: [],
@@ -96,8 +110,8 @@ export class TranslationTextReplacementsController {
             {
                 action: 'splice',
                 path: 'translation.textReplacements.groups',
-                start: 0,
-                deleteCount: group0.length,
+                start: groupIndex,
+                deleteCount: 1,
                 items: [],
             }
         );
@@ -117,14 +131,34 @@ export class TranslationTextReplacementsController {
             entry.cleanup();
         }
         this._entries = [];
+        this._groupEventListeners.removeAllEventListeners();
+        for (const groupNode of this._groupNodes) {
+            if (groupNode.parentNode !== null) {
+                groupNode.parentNode.removeChild(groupNode);
+            }
+        }
+        this._groupNodes = [];
 
         const {groups} = options.translation.textReplacements;
-        if (groups.length > 0) {
-            const group0 = groups[0];
-            for (let i = 0, ii = group0.length; i < ii; ++i) {
+        for (let groupIndex = 0, groupCount = groups.length; groupIndex < groupCount; ++groupIndex) {
+            const group = groups[groupIndex];
+            const groupNode = /** @type {HTMLElement} */ (this._settingsController.instantiateTemplate('translation-text-replacement-group'));
+            const groupTitle = querySelectorNotNull(groupNode, '.translation-text-replacement-group-title');
+            const groupAddButton = querySelectorNotNull(groupNode, '.translation-text-replacement-group-add');
+            const groupList = querySelectorNotNull(groupNode, '.translation-text-replacement-group-list');
+
+            groupTitle.textContent = `Group ${groupIndex + 1}`;
+            this._groupEventListeners.addEventListener(groupAddButton, 'click', () => {
+                void this.addEntry(groupIndex);
+            }, false);
+
+            this._entryContainer.appendChild(groupNode);
+            this._groupNodes.push(groupNode);
+
+            for (let i = 0, ii = group.length; i < ii; ++i) {
                 const node = /** @type {HTMLElement} */ (this._settingsController.instantiateTemplate('translation-text-replacement-entry'));
-                /** @type {HTMLElement} */ (this._entryContainer).appendChild(node);
-                const entry = new TranslationTextReplacementsEntry(this, node, i);
+                groupList.appendChild(node);
+                const entry = new TranslationTextReplacementsEntry(this, node, groupIndex, i);
                 this._entries.push(entry);
                 entry.prepare();
             }
@@ -155,13 +189,16 @@ class TranslationTextReplacementsEntry {
     /**
      * @param {TranslationTextReplacementsController} parent
      * @param {HTMLElement} node
+     * @param {number} groupIndex
      * @param {number} index
      */
-    constructor(parent, node, index) {
+    constructor(parent, node, groupIndex, index) {
         /** @type {TranslationTextReplacementsController} */
         this._parent = parent;
         /** @type {HTMLElement} */
         this._node = node;
+        /** @type {number} */
+        this._groupIndex = groupIndex;
         /** @type {number} */
         this._index = index;
         /** @type {EventListenerCollection} */
@@ -199,7 +236,7 @@ class TranslationTextReplacementsEntry {
         this._testInput = testInput;
         this._testOutput = testOutput;
 
-        const pathBase = `translation.textReplacements.groups[0][${this._index}]`;
+        const pathBase = `translation.textReplacements.groups[${this._groupIndex}][${this._index}]`;
         patternInput.dataset.setting = `${pathBase}.pattern`;
         replacementInput.dataset.setting = `${pathBase}.replacement`;
         ignoreCaseToggle.dataset.setting = `${pathBase}.ignoreCase`;
@@ -242,7 +279,7 @@ class TranslationTextReplacementsEntry {
     _onMenuClose(e) {
         switch (e.detail.action) {
             case 'remove':
-                void this._parent.deleteGroup(this._index);
+                void this._parent.deleteEntry(this._groupIndex, this._index);
                 break;
             case 'showTest':
                 this._setTestVisible(true);
