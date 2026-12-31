@@ -26,6 +26,8 @@ import {
     removeTatweel,
 } from './ar/arabic-text-preprocessors.js';
 import {arabicTransforms} from './ar/arabic-transforms.js';
+import {catalanAccentVariants, normalizeElaGeminada} from './ca/catalan-text-preprocessors.js';
+import {catalanTransforms} from './ca/catalan-transforms.js';
 import {normalizeRadicalCharacters} from './CJK-util.js';
 import {eszettPreprocessor} from './de/german-text-preprocessors.js';
 import {germanTransforms} from './de/german-transforms.js';
@@ -146,6 +148,19 @@ const languageDescriptors = [
         name: 'Breton',
         exampleText: 'lenn',
         textPreprocessors: capitalizationPreprocessors,
+    },
+    {
+        iso: 'ca',
+        iso639_3: 'cat',
+        name: 'Catalan',
+        exampleText: 'llegir',
+        textPreprocessors: {
+            ...capitalizationPreprocessors,
+            apostropheVariants,
+            normalizeElaGeminada,
+            catalanAccentVariants,
+        },
+        languageTransforms: catalanTransforms,
     },
     {
         iso: 'cs',

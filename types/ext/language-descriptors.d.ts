@@ -106,6 +106,13 @@ type AllTextProcessors = {
     br: {
         pre: CapitalizationPreprocessors;
     };
+    ca: {
+        pre: CapitalizationPreprocessors & {
+            apostropheVariants: TextProcessor;
+            normalizeElaGeminada: TextProcessor;
+            catalanAccentVariants: TextProcessor;
+        };
+    };
     cs: {
         pre: CapitalizationPreprocessors;
     };
