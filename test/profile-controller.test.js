@@ -79,4 +79,13 @@ describe('ProfileController', () => {
             value: {general: {maxResults: 64}},
         }]);
     });
+
+    test('copyProfile keeps its destination when the profiles are reordered', async ({window}) => {
+        const {controller, modifyGlobalSettings} = createStaleController(window);
+        const promise = controller.copyProfile(0, 1);
+        // eslint-disable-next-line no-underscore-dangle
+        controller._profiles.reverse();
+        await promise;
+        expect(modifyGlobalSettings).toHaveBeenCalledWith([expect.objectContaining({path: 'profiles[0].options'})]);
+    });
 });

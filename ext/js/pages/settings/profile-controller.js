@@ -156,8 +156,11 @@ export class ProfileController {
      * @param {number} destinationProfileIndex
      */
     async copyProfile(sourceProfileIndex, destinationProfileIndex) {
+        const destinationProfileId = this._getProfile(destinationProfileIndex)?.id;
         const sourceProfile = await this._getSavedProfile(sourceProfileIndex);
-        if (sourceProfile === null || !this._getProfile(destinationProfileIndex)) { return; }
+        // The profiles can be reordered while the source profile is being read
+        destinationProfileIndex = this._profiles.findIndex(({id}) => id === destinationProfileId);
+        if (sourceProfile === null || destinationProfileIndex < 0) { return; }
 
         const options = clone(sourceProfile.options);
         this._profiles[destinationProfileIndex].options = options;
