@@ -156,8 +156,11 @@ export class ProfileController {
      * @param {number} destinationProfileIndex
      */
     async copyProfile(sourceProfileIndex, destinationProfileIndex) {
-        const sourceProfile = this._getProfile(sourceProfileIndex);
-        if (sourceProfile === null || !this._getProfile(destinationProfileIndex)) { return; }
+        const destinationProfileId = this._getProfile(destinationProfileIndex)?.id;
+        const sourceProfile = await this._getSavedProfile(sourceProfileIndex);
+        // The profiles can be reordered while the source profile is being read
+        destinationProfileIndex = this._profiles.findIndex(({id}) => id === destinationProfileId);
+        if (sourceProfile === null || destinationProfileIndex < 0) { return; }
 
         const options = clone(sourceProfile.options);
         this._profiles[destinationProfileIndex].options = options;
@@ -182,7 +185,7 @@ export class ProfileController {
      * @param {number} profileIndex
      */
     async duplicateProfile(profileIndex) {
-        const profile = this._getProfile(profileIndex);
+        const profile = await this._getSavedProfile(profileIndex);
         if (profile === null) { return; }
 
         // Create new profile
@@ -656,6 +659,17 @@ export class ProfileController {
      */
     _getProfile(profileIndex) {
         return (profileIndex >= 0 && profileIndex < this._profiles.length ? this._profiles[profileIndex] : null);
+    }
+
+    /**
+     * Gets a profile with its current options. The options in `_profiles` can be out of date,
+     * because settings changed on this page do not trigger `optionsChanged`.
+     * @param {number} profileIndex
+     * @returns {Promise<?import('settings').Profile>}
+     */
+    async _getSavedProfile(profileIndex) {
+        const {profiles} = await this._settingsController.getOptionsFull();
+        return (profileIndex >= 0 && profileIndex < profiles.length ? profiles[profileIndex] : null);
     }
 
     /**
