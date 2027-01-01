@@ -27,6 +27,28 @@ const passiveEnglishDescription = '1. Indicates an action received from an actio
 const ikuVerbs = ['いく', '行く', '逝く', '往く'];
 const godanUSpecialVerbs = ['こう', 'とう', '請う', '乞う', '恋う', '問う', '訪う', '宣う', '曰う', '給う', '賜う', '揺蕩う'];
 const specialHonorificMasuVerbs = ['いらっしゃる', 'ござる', 'なさる', 'くださる', '下さる', 'おっしゃる', '仰る', '仰有る'];
+// Stems of common ない expressions. A bare は, が, or に is not included, because the negative rules
+// would turn e.g. 歌はない into 歌う, 次がない into 次ぐ, and にない into にる.
+const naiExpressionStems = [
+    'も',
+    'では',
+    'じゃ',
+    'ことは',
+    '仕方',
+    'しかた',
+    '仕方が',
+    'しかたが',
+    'しょうが',
+    '申し訳',
+    '申しわけ',
+    'もうしわけ',
+    '申し分',
+    '違い',
+    'ちがい',
+    '相違',
+    '問題',
+    '関係',
+];
 const fuVerbTeConjugations = [
     ['のたまう', 'のたもう'],
     ['たまう', 'たもう'],
@@ -61,6 +83,16 @@ function irregularVerbSuffixInflections(suffix, conditionsIn, conditionsOut) {
  */
 function specialHonorificMasuInflections(conditionsIn, conditionsOut) {
     return specialHonorificMasuVerbs.map((verb) => wholeWordInflection(`${verb.slice(0, -1)}います`, verb, conditionsIn, conditionsOut));
+}
+
+/**
+ * Maps ありません directly to ない instead of going through あります, because e.g. 問題あります means the opposite of 問題ない.
+ * @param {Condition[]} conditionsIn
+ * @param {Condition[]} conditionsOut
+ * @returns {import('language-transformer').SuffixRule<Condition>[]}
+ */
+function naiExpressionMasuInflections(conditionsIn, conditionsOut) {
+    return naiExpressionStems.map((stem) => suffixInflection(`${stem}ありません`, `${stem}ない`, conditionsIn, conditionsOut));
 }
 
 const conditions = {
@@ -1259,6 +1291,7 @@ export const japaneseTransforms = {
                 suffixInflection('来ます', '来る', ['-ます'], ['vk']),
                 suffixInflection('來ます', '來る', ['-ます'], ['vk']),
                 suffixInflection('くあります', 'い', ['-ます'], ['adj-i']),
+                ...naiExpressionMasuInflections(['-ません'], ['adj-i']),
             ],
         },
         'potential': {
