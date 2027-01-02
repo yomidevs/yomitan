@@ -611,6 +611,12 @@ export function normalizeCombiningCharacters(text) {
     // Ignoring the first character is intentional, it cannot combine with anything
     while (i > 0) {
         if (text[i] === '\u3099') {
+            // ゔ and ヴ do not directly follow う and ウ in Unicode, unlike the kana handled below
+            if (text[i - 1] === 'う' || text[i - 1] === 'ウ') {
+                result = (text[i - 1] === 'う' ? 'ゔ' : 'ヴ') + result;
+                i -= 2;
+                continue;
+            }
             const dakutenCombinee = text[i - 1].codePointAt(0);
             if (dakutenCombinee && dakutenAllowed(dakutenCombinee)) {
                 result = String.fromCodePoint(dakutenCombinee + 1) + result;

@@ -929,6 +929,7 @@ describe('Japanese utility functions', () => {
 
 describe('combining dakuten/handakuten normalization', () => {
     const testCasesDakuten = [
+        ['う\u3099', 'ゔ'],
         ['か\u3099', 'が'],
         ['き\u3099', 'ぎ'],
         ['く\u3099', 'ぐ'],
@@ -949,6 +950,7 @@ describe('combining dakuten/handakuten normalization', () => {
         ['ふ\u3099', 'ぶ'],
         ['へ\u3099', 'べ'],
         ['ほ\u3099', 'ぼ'],
+        ['ウ\u3099', 'ヴ'],
         ['カ\u3099', 'ガ'],
         ['キ\u3099', 'ギ'],
         ['ク\u3099', 'グ'],
@@ -985,6 +987,8 @@ describe('combining dakuten/handakuten normalization', () => {
     ];
 
     const testCasesIgnored = [
+        ['う\u309A', 'う\u309A'],
+        ['ウ\u309A', 'ウ\u309A'],
         ['な\u3099', 'な\u3099'],
         ['な\u309A', 'な\u309A'],
         ['に\u3099', 'に\u3099'],
@@ -1101,6 +1105,7 @@ describe('combining dakuten/handakuten normalization', () => {
         ['\u309Aハ', '\u309Aハ'],
         ['さくらし\u3099また\u3099いこん', 'さくらじまだいこん'],
         ['いっほ\u309Aん', 'いっぽん'],
+        ['ウ\u3099ァイオリン', 'ヴァイオリン'],
     ];
 
     const testCases = [...testCasesDakuten, ...testCasesHandakuten, ...testCasesIgnored, ...textCasesMisc];
